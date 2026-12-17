@@ -1,1 +1,40 @@
 package util
+
+import (
+	"fmt"
+	"github.com/spf13/cobra"
+	"slices"
+	"strings"
+)
+
+var (
+	commandName string
+	toolName    string
+)
+
+// ToolName the full name of the tool, e.g. "some tool name" if the command "name" has two
+func ToolName() string {
+	return toolName
+}
+
+// CommandName the full name of the tool, e.g. "some tool name" if the command "name" has two
+func CommandName() string {
+	return commandName
+}
+
+// GeneratedFileName returns a suitable filename for the type.
+// It's formed as typeName_commandName.go
+func GeneratedFileName(typeName string) string {
+	return fmt.Sprintf("%s_%s.go", typeName, commandName)
+}
+
+func SetToolName(cmd *cobra.Command) {
+	commandName = cmd.Use
+
+	var cmdName []string
+	for tool := cmd; tool != nil; tool = tool.Parent() {
+		cmdName = append(cmdName, tool.Use)
+	}
+	slices.Reverse(cmdName)
+	toolName = strings.Join(cmdName, " ")
+}

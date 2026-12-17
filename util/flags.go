@@ -1,4 +1,4 @@
-package main
+package util
 
 import (
 	"github.com/spf13/cobra"
@@ -25,22 +25,37 @@ func (f Flag) AllSet() iter.Seq[Flag] {
 }
 
 const (
-	// Type represents the -type flag
-	Type Flag = 1 << iota
+	// TypeFlag represents the -type flag
+	TypeFlag Flag = 1 << iota
+	TrimPrefixFlag
+	TagsFlag
+	IncludeTestsFlag
 	endOptionMarker
 )
 
 var (
-	flagType string
+	TypeNames    []string
+	TrimPrefix   string
+	Tags         []string
+	IncludeTests bool
 )
 
 func SetFlags(required Flag, cmd *cobra.Command) {
 	flags := cmd.Flags()
 	for flag := range required.AllSet() {
 		switch flag {
-		case Type:
-			flags.StringVar(&flagType, "type", "", "The type to generate against")
+		case TypeFlag:
+			flags.StringArrayVar(&TypeNames, "type", nil, "The type to generate against.")
 			_ = cobra.MarkFlagRequired(flags, "type")
+
+		case TrimPrefixFlag:
+			flags.StringVar(&TrimPrefix, "trimprefix", "", "trim the prefix from generated names")
+
+		case TagsFlag:
+			flags.StringArrayVar(&Tags, "tags", nil, "Build tags to apply")
+
+		case IncludeTestsFlag:
+			flags.BoolVar(&IncludeTests, "include-tests", false, "include test files")
 
 		default:
 		}
