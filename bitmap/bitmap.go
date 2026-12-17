@@ -10,19 +10,6 @@ import (
 	"strings"
 )
 
-func NewLookup() *cobra.Command {
-	cmd := &cobra.Command{
-		Use:   "bitmap",
-		Short: "Generate bitmap accessors on type",
-		Long:  "Generates methods on a type which represent a bitmap.",
-		Args:  cobra.MaximumNArgs(1), // either 0 or 1 arg
-		RunE:  bitmap,
-	}
-	util.SetFlags(util.TypeFlag|util.TrimPrefixFlag|util.TagsFlag|util.IncludeTestsFlag, cmd)
-
-	return cmd
-}
-
 func bitmap(cmd *cobra.Command, patterns []string) error {
 	util.SetToolName(cmd)
 

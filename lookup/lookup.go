@@ -7,19 +7,6 @@ import (
 	"strings"
 )
 
-func NewLookup() *cobra.Command {
-	cmd := &cobra.Command{
-		Use:   "lookup",
-		Short: "Generate lookup method on type",
-		Long:  "Generates a lookup function to return a constant of a type based on it's name",
-		Args:  cobra.MaximumNArgs(1), // either 0 or 1 arg
-		RunE:  lookup,
-	}
-	util.SetFlags(util.TypeFlag|util.TrimPrefixFlag|util.TagsFlag|util.IncludeTestsFlag, cmd)
-
-	return cmd
-}
-
 func lookup(cmd *cobra.Command, patterns []string) error {
 	util.SetToolName(cmd)
 
