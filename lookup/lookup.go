@@ -63,7 +63,9 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 				"{", "}",
 				func(w util.Writer) {
 					for _, c := range constants {
-						w.Appendf("%q:%d,", c.Name, c.Value)
+						if c.IsPublic() || util.ShowPrivate {
+							w.Appendf("%q:%d,", c.Name, c.Value)
+						}
 					}
 				})
 		}).

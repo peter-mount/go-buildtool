@@ -2,6 +2,8 @@ package util
 
 import (
 	"go/ast"
+	"unicode"
+	"unicode/utf8"
 )
 
 type Constant struct {
@@ -11,6 +13,11 @@ type Constant struct {
 	Value        uint64
 	Signed       bool
 	String       string
+}
+
+func (c Constant) IsPublic() bool {
+	r, _ := utf8.DecodeRuneInString(c.OriginalName)
+	return unicode.IsUpper(r)
 }
 
 func (p *Package) Constants(typeName string) []Constant {

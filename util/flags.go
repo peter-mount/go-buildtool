@@ -30,14 +30,16 @@ const (
 	TrimPrefixFlag
 	TagsFlag
 	IncludeTestsFlag
+	ShowPrivateFlag
 	endOptionMarker
 )
 
 var (
-	TypeNames    []string
-	TrimPrefix   string
-	Tags         []string
-	IncludeTests bool
+	TypeNames    []string // The type names to operate on
+	TrimPrefix   string   // Trim the Constant names
+	Tags         []string // Build tags
+	IncludeTests bool     // Include test files
+	ShowPrivate  bool     // Expose package private constants
 )
 
 func SetFlags(required Flag, cmd *cobra.Command) {
@@ -56,6 +58,9 @@ func SetFlags(required Flag, cmd *cobra.Command) {
 
 		case IncludeTestsFlag:
 			flags.BoolVar(&IncludeTests, "include-tests", false, "include test files")
+
+		case ShowPrivateFlag:
+			flags.BoolVar(&ShowPrivate, "show-private", false, "expose package private constant names")
 
 		default:
 		}
