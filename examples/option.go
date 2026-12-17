@@ -3,6 +3,7 @@ package examples
 // Option provides a bit-mask representing the options for the TeX builder.
 //
 //go:generate stringer -type=Option
+//go:generate go-buildtool lookup --type=Option
 type Option uint8
 
 const (

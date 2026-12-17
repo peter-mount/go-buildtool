@@ -5,7 +5,6 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
-	"log"
 	"strings"
 )
 
@@ -65,23 +64,23 @@ func (f *File) genDecl(node ast.Node) bool {
 			// types.Const, and extract its value.
 			obj, ok := f.Pkg.Defs[name]
 			if !ok {
-				log.Fatalf("no value for constant %s", name)
+				Fatal("no value for constant %s", name)
 			}
 
 			info := obj.Type().Underlying().(*types.Basic).Info()
 			if info&types.IsInteger == 0 {
-				log.Fatalf("can't handle non-integer constant type %s", typ)
+				Fatal("can't handle non-integer constant type %s", typ)
 			}
 
 			value := obj.(*types.Const).Val() // Guaranteed to succeed as this is CONST.
 			if value.Kind() != constant.Int {
-				log.Fatalf("can't happen: constant is not an integer %s", name)
+				Fatal("can't happen: constant is not an integer %s", name)
 			}
 
 			i64, isInt := constant.Int64Val(value)
 			u64, isUint := constant.Uint64Val(value)
 			if !isInt && !isUint {
-				log.Fatalf("internal error: value of %s is not an integer: %s", name, value.String())
+				Fatal("internal error: value of %s is not an integer: %s", name, value.String())
 			}
 
 			if !isInt {
@@ -90,12 +89,15 @@ func (f *File) genDecl(node ast.Node) bool {
 
 			v := Constant{
 				OriginalName: name.Name,
+				TypeName:     f.TypeName,
 				Value:        u64,
 				Signed:       info&types.IsUnsigned == 0,
 				String:       value.String(),
 			}
 
 			v.Name = strings.TrimPrefix(v.OriginalName, TrimPrefix)
+
+			f.Constants = append(f.Constants, v)
 		}
 	}
 	return false

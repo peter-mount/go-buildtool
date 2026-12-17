@@ -25,7 +25,7 @@ func CommandName() string {
 // GeneratedFileName returns a suitable filename for the type.
 // It's formed as typeName_commandName.go
 func GeneratedFileName(typeName string) string {
-	return fmt.Sprintf("%s_%s.go", typeName, commandName)
+	return fmt.Sprintf("%s_%s.go", strings.ToLower(typeName), commandName)
 }
 
 func SetToolName(cmd *cobra.Command) {
@@ -37,4 +37,8 @@ func SetToolName(cmd *cobra.Command) {
 	}
 	slices.Reverse(cmdName)
 	toolName = strings.Join(cmdName, " ")
+}
+
+func VarName(typeName, f string, a ...any) string {
+	return fmt.Sprintf("_goBuildTool_"+typeName+"_"+f, a...)
 }

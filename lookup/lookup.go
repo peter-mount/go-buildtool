@@ -34,13 +34,12 @@ func lookup(cmd *cobra.Command, patterns []string) error {
 	writers := util.NewWriters(patterns[0])
 
 	pkgs, err := util.LoadPackages(patterns)
-
 	if err == nil {
 		var notFound []string
 		notFound, err = util.ForEachType(pkgs, util.TypeNames, generate)
 
 		if len(notFound) > 0 {
-			err = fmt.Errorf("did not find the following types: %s", strings.Join(notFound, ", "))
+			util.Fatal("did not find the following types: %s", strings.Join(notFound, ", "))
 		}
 	}
 
@@ -52,7 +51,36 @@ func lookup(cmd *cobra.Command, patterns []string) error {
 }
 
 func generate(pkg *util.Package, typeName string, constants []util.Constant) error {
-	w := util.NewWriter(pkg, typeName)
-	w.Validate(constants)
+	lookupMapName := util.VarName(typeName, "lookup"+typeName)
+	lookupFuncName := "Lookup" + typeName
+	defaultValue := util.DefaultConstant(constants)
+
+	util.NewWriter(pkg, typeName).
+		Validate(constants).
+		Var(func(w util.Writer) {
+			w.Block(
+				fmt.Sprintf("%s = map[string]%s", lookupMapName, typeName),
+				"{", "}",
+				func(w util.Writer) {
+					for _, c := range constants {
+						w.Appendf("%q:%d,", c.Name, c.Value)
+					}
+				})
+		}).
+		Comment("%s will return the %s for the provided string.", lookupFuncName, typeName).
+		Comment("The keys this supports are those of the constant definitions.").
+		Comment("If they key does not map to a constant value, then this returns %s", defaultValue).
+		Func(lookupFuncName, []string{"key string"}, typeName, func(w util.Writer) {
+			w.If(
+				fmt.Sprintf("val, exists := %s[key]; exists", lookupMapName),
+				func(w util.Writer) {
+					w.Append("return val")
+				},
+				func(w util.Writer) {
+					w.Appendf("return %s", defaultValue)
+				},
+			)
+		})
+
 	return nil
 }

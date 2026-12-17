@@ -19,9 +19,9 @@ func LoadPackages(patterns []string) ([]*Package, error) {
 		Mode:       packages.NeedName | packages.NeedTypes | packages.NeedTypesInfo | packages.NeedSyntax | packages.NeedFiles,
 		Tests:      IncludeTests,
 		BuildFlags: []string{fmt.Sprintf("-tags=%s", strings.Join(Tags, " "))},
-		Logf: func(format string, args ...any) {
-			fmt.Printf(format, args...)
-		},
+		//Logf: func(format string, args ...any) {
+		//	fmt.Printf(format, args...)
+		//},
 	}
 
 	pkgs, err := packages.Load(cfg, patterns...)
@@ -75,6 +75,8 @@ func (p *Package) ForEachType(types []string, f func(*Package, string, []Constan
 				return nil, err
 			}
 		} else {
+
+			fmt.Printf("Not found %q in %q\n", typeName, p.Name)
 			remaining = append(remaining, typeName)
 		}
 	}

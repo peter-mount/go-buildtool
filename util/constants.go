@@ -1,10 +1,13 @@
 package util
 
-import "go/ast"
+import (
+	"go/ast"
+)
 
 type Constant struct {
 	OriginalName string
 	Name         string // Name once trimmed
+	TypeName     string
 	Value        uint64
 	Signed       bool
 	String       string
@@ -25,7 +28,7 @@ func (p *Package) Constants(typeName string) []Constant {
 }
 
 func (w *writer) Validate(constants []Constant) Writer {
-	return w.Func("_", nil, "", func() {
+	return w.Func("_", nil, "", func(w Writer) {
 		w.
 			Comment("Verify the contant values have not changed.").
 			Comment("If the compiler issues an \"invalid array index\" then you need to rerun the %q command", ToolName()).
@@ -35,4 +38,15 @@ func (w *writer) Validate(constants []Constant) Writer {
 			w.Appendf("_ = x[%s - %s]", c.OriginalName, c.String)
 		}
 	})
+}
+
+// DefaultConstant will return the Constant name which maps to 0.
+// If none map to 0, e.g. a bitmap, then this returns "0"
+func DefaultConstant(constants []Constant) string {
+	for _, c := range constants {
+		if c.Value == 0 {
+			return c.Name
+		}
+	}
+	return "0"
 }

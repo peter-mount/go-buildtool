@@ -1,4 +1,9 @@
+.PHONY: all generate go-buildtool
+all: go-buildtool generate
 
-all:
+generate:
 	go generate ./...
+
+go-buildtool: buildtool.go
 	CGO_ENABLED=0 go build -o go-buildtool buildtool.go
+
