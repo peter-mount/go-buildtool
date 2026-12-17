@@ -14,7 +14,7 @@ type Package struct {
 	Files []*File
 }
 
-func LoadPackages(patterns []string) ([]*Package, error) {
+func LoadPackages(pattern string) ([]*Package, error) {
 	cfg := &packages.Config{
 		Mode:       packages.NeedName | packages.NeedTypes | packages.NeedTypesInfo | packages.NeedSyntax | packages.NeedFiles,
 		Tests:      IncludeTests,
@@ -24,12 +24,12 @@ func LoadPackages(patterns []string) ([]*Package, error) {
 		//},
 	}
 
-	pkgs, err := packages.Load(cfg, patterns...)
+	pkgs, err := packages.Load(cfg, pattern)
 	if err != nil {
 		return nil, err
 	}
 	if len(pkgs) == 0 {
-		return nil, fmt.Errorf("no packages matching %v", strings.Join(patterns, " "))
+		return nil, fmt.Errorf("no packages matching %s", pattern)
 	}
 
 	out := make([]*Package, len(pkgs))

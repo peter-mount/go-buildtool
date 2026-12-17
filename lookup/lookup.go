@@ -23,17 +23,10 @@ func NewLookup() *cobra.Command {
 func lookup(cmd *cobra.Command, patterns []string) error {
 	util.SetToolName(cmd)
 
-	// Default to the current directory or use the first arg
-	if len(patterns) == 0 {
-		patterns = []string{"."}
-	} else {
-		patterns = []string{patterns[0]}
-	}
+	pattern := util.GetPattern(patterns)
+	writers := util.NewWriters(pattern)
 
-	// use the first pattern only
-	writers := util.NewWriters(patterns[0])
-
-	pkgs, err := util.LoadPackages(patterns)
+	pkgs, err := util.LoadPackages(pattern)
 	if err == nil {
 		var notFound []string
 		notFound, err = util.ForEachType(pkgs, util.TypeNames, generate)

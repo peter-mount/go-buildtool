@@ -4,6 +4,7 @@ package examples
 //
 //go:generate stringer -type=Option
 //go:generate go-buildtool lookup --type=Option
+//go:generate go-buildtool bitmap --type=Option
 type Option uint8
 
 const (
@@ -36,8 +37,8 @@ const (
 	//   - The size of the generates TeX will be larger
 	InlineLineNumbers
 
+	// Internal options after this point. They should be package private
+
 	// enableLineNumbers will enable line number support
 	enableLineNumbers
-
-	endOptionMarker
 )

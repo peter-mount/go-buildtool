@@ -42,3 +42,12 @@ func SetToolName(cmd *cobra.Command) {
 func VarName(typeName, f string, a ...any) string {
 	return fmt.Sprintf("_goBuildTool_"+typeName+"_"+f, a...)
 }
+
+func GetPattern(patterns []string) string {
+	// Default to the current directory or use the first arg
+	if len(patterns) == 0 {
+		return "."
+	} else {
+		return patterns[0]
+	}
+}
