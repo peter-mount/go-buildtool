@@ -1,0 +1,23 @@
+package main
+
+import (
+	"fmt"
+	"github.com/peter-mount/go-buildtool/lookup"
+	"github.com/spf13/cobra"
+	"os"
+	"path/filepath"
+)
+
+func main() {
+	rootCmd := &cobra.Command{
+		Use: filepath.Base(os.Args[0]), // This sets the command name we executed as
+	}
+
+	rootCmd.AddCommand(lookup.NewLookup())
+
+	if err := rootCmd.Execute(); err != nil {
+		_, _ = fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		os.Exit(1)
+	}
+
+}

@@ -1,0 +1,22 @@
+/big-AGI
+/LocalAGI
+/LocalAI
+
+/.env
+/*.target
+
+/buildtool
+
+# goland
+.idea
+.run
+
+# latex documentation
+/docs/build
+/docs/buildtool/src
+/tex-retep
+
+# Generated apache config
+/apache2/conf/*server*
+/apache2/conf/sites.conf
+/*.make
