@@ -162,7 +162,7 @@ func (w *writer) Import(alias, path string) Writer {
 	} else if alias != oldAlias {
 		// If the existing entry does not match then fail fatally
 		// as this is an implementation bug not the end user
-		panic(fmt.Errorf("Import %q with alias %q failed as already defined with alias %q", path, alias, oldAlias))
+		panic(fmt.Errorf("import %q with alias %q failed as already defined with alias %q", path, alias, oldAlias))
 	}
 
 	return w
