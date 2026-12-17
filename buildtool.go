@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"github.com/peter-mount/go-buildtool/bitmap"
 	"github.com/peter-mount/go-buildtool/lookup"
 	"github.com/spf13/cobra"
 	"os"
@@ -13,6 +14,7 @@ func main() {
 		Use: filepath.Base(os.Args[0]), // This sets the command name we executed as
 	}
 
+	rootCmd.AddCommand(bitmap.NewLookup())
 	rootCmd.AddCommand(lookup.NewLookup())
 
 	if err := rootCmd.Execute(); err != nil {
