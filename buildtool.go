@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/peter-mount/go-buildtool/bitmap"
 	"github.com/peter-mount/go-buildtool/lookup"
+	"github.com/peter-mount/go-buildtool/marshal"
 	"github.com/spf13/cobra"
 	"os"
 	"path/filepath"
@@ -16,6 +17,7 @@ func main() {
 
 	rootCmd.AddCommand(bitmap.NewLookup())
 	rootCmd.AddCommand(lookup.NewLookup())
+	rootCmd.AddCommand(marshal.NewMarshal())
 
 	if err := rootCmd.Execute(); err != nil {
 		_, _ = fmt.Fprintf(os.Stderr, "Error: %v\n", err)

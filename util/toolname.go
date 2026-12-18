@@ -40,7 +40,10 @@ func SetToolName(cmd *cobra.Command) {
 }
 
 func VarName(typeName, f string, a ...any) string {
-	return fmt.Sprintf("_goBuildTool_"+typeName+"_"+f, a...)
+	var args []any
+	args = append(args, typeName)
+	args = append(args, a...)
+	return fmt.Sprintf("_%s_goBuildTool_"+f, args...)
 }
 
 func GetPattern(patterns []string) string {

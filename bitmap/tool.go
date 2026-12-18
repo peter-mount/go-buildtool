@@ -48,7 +48,8 @@ Flags:
 		Args: cobra.MaximumNArgs(1), // either 0 or 1 arg
 		RunE: bitmap,
 	}
-	util.SetFlags(util.TypeFlag|util.ShowPrivateFlag, cmd)
+
+	(util.TypeFlag | util.ShowPrivateFlag).SetFlags(cmd)
 
 	return cmd
 }

@@ -2,36 +2,149 @@ package util
 
 import (
 	"github.com/spf13/cobra"
-	"iter"
+	"github.com/spf13/pflag"
 )
 
-type Flag uint8
+// Flag is a bitmap of the available command line flags which are shared amongst various tools.
+//
+// Although I could use Cobra to manage the shared flags, the requirements differ between each tool,
+// it's simpler to do it this way.
+//
+//go:generate go-buildtool bitmap --type=Flag
+type Flag uint16
 
-func (f Flag) Is(b Flag) bool {
-	return (f & b) == b
+// Name returns the name of the Flag or "" if it has more than one bit set or none.
+func (f Flag) Name() string {
+	return flagNames[f]
 }
 
-// AllSet returns an iterator of each set Option in this option
-func (f Flag) AllSet() iter.Seq[Flag] {
-	return func(yield func(Flag) bool) {
-		i := Flag(1)
-		for i < endOptionMarker {
-			if f.Is(i) && !yield(i) {
-				return
-			}
-			i = i << 1
+// Names returns a slice of names for each bit set in Flag
+func (f Flag) Names() []string {
+	var names []string
+	for flag := range f.AllSet() {
+		names = append(names, flag.Name())
+	}
+	return names
+}
+
+func (f Flag) stringArray(flags *pflag.FlagSet, p *[]string, value []string, usage string) Flag {
+	flags.StringArrayVar(p, f.Name(), value, usage)
+	return f
+}
+
+func (f Flag) string(flags *pflag.FlagSet, p *string, value string, usage string) Flag {
+	flags.StringVar(p, f.Name(), value, usage)
+	return f
+}
+
+func (f Flag) bool(flags *pflag.FlagSet, p *bool, value bool, usage string) Flag {
+	flags.BoolVar(p, f.Name(), value, usage)
+	return f
+}
+
+func (f Flag) SetFlags(cmd *cobra.Command) {
+	flags := cmd.Flags()
+	for flag := range f.AllSet() {
+		switch flag {
+		case TypeFlag:
+			flag.
+				stringArray(flags, &TypeNames, nil, "The type to generate against.").
+				MarkRequired(flags)
+
+		case TrimPrefixFlag:
+			flag.string(flags, &TrimPrefix, "", "trim the prefix from generated names")
+
+		case TagsFlag:
+			flag.stringArray(flags, &Tags, nil, "Build tags to apply")
+
+		case IncludeTestsFlag:
+			flag.bool(flags, &IncludeTests, false, "include test files")
+
+		case LookupFlag:
+			flag.string(flags, &Lookup, "", "function name to lookup a type from a string")
+
+		case ShowPrivateFlag:
+			flag.bool(flags, &ShowPrivate, false, "expose package private constant names")
+
+		case JsonFlag:
+			flag.bool(flags, &Json, false, "JSON support")
+
+		case XmlElementFlag:
+			flag.bool(flags, &XmlElement, false, "XML element support")
+
+		case XmlAttrFlag:
+			flag.bool(flags, &XmlAttr, false, "XML attribute support")
+
+		case YamlFlag:
+			flag.bool(flags, &Yaml, false, "YAML support")
+
+		default:
 		}
 	}
 }
 
+func (f Flag) MarkRequired(flags *pflag.FlagSet) Flag {
+	for flag := range f.AllSet() {
+		_ = cobra.MarkFlagRequired(flags, flag.Name())
+	}
+	return f
+}
+
+func (f Flag) MarkFlagsOneRequired(cmd *cobra.Command) Flag {
+	cmd.MarkFlagsOneRequired(f.Names()...)
+	return f
+}
+
 const (
-	// TypeFlag represents the -type flag
+	// Common flags
+
+	// TypeFlag defines thet type to target
 	TypeFlag Flag = 1 << iota
+
+	// LookupFlag defines the lookup function
+	LookupFlag
+
+	// TrimPrefixFlag trim a prefix from a constant name
 	TrimPrefixFlag
+
+	// TagsFlag build tags
 	TagsFlag
+
+	// IncludeTestsFlag include test sources
 	IncludeTestsFlag
+
+	// ShowPrivateFlag if set exposes package private information
 	ShowPrivateFlag
-	endOptionMarker
+
+	// File format types
+
+	JsonFlag
+	XmlElementFlag
+	XmlAttrFlag
+	YamlFlag
+)
+
+const (
+	// XmlFlag has two flags
+	XmlFlag = XmlElementFlag | XmlAttrFlag
+
+	// FileFormatsFlag represents all json, xml and yaml file types
+	FileFormatsFlag = JsonFlag | XmlFlag | YamlFlag
+)
+
+var (
+	flagNames = map[Flag]string{
+		TypeFlag:         "type",
+		TrimPrefixFlag:   "trimprefix",
+		TagsFlag:         "tags",
+		IncludeTestsFlag: "include-tests",
+		LookupFlag:       "lookup",
+		ShowPrivateFlag:  "show-private",
+		JsonFlag:         "json",
+		XmlElementFlag:   "xml",
+		XmlAttrFlag:      "xml-attr",
+		YamlFlag:         "yaml",
+	}
 )
 
 var (
@@ -39,30 +152,10 @@ var (
 	TrimPrefix   string   // Trim the Constant names
 	Tags         []string // Build tags
 	IncludeTests bool     // Include test files
+	Lookup       string   // Lookup method
 	ShowPrivate  bool     // Expose package private constants
+	Json         bool
+	XmlElement   bool
+	XmlAttr      bool
+	Yaml         bool
 )
-
-func SetFlags(required Flag, cmd *cobra.Command) {
-	flags := cmd.Flags()
-	for flag := range required.AllSet() {
-		switch flag {
-		case TypeFlag:
-			flags.StringArrayVar(&TypeNames, "type", nil, "The type to generate against.")
-			_ = cobra.MarkFlagRequired(flags, "type")
-
-		case TrimPrefixFlag:
-			flags.StringVar(&TrimPrefix, "trimprefix", "", "trim the prefix from generated names")
-
-		case TagsFlag:
-			flags.StringArrayVar(&Tags, "tags", nil, "Build tags to apply")
-
-		case IncludeTestsFlag:
-			flags.BoolVar(&IncludeTests, "include-tests", false, "include test files")
-
-		case ShowPrivateFlag:
-			flags.BoolVar(&ShowPrivate, "show-private", false, "expose package private constant names")
-
-		default:
-		}
-	}
-}
