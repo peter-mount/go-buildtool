@@ -169,21 +169,34 @@ func TestOption_UnmarshalJSON(t *testing.T) {
 }
 
 func TestOption_UnmarshalText(t *testing.T) {
-	type args struct {
-		b []byte
-	}
 	tests := []struct {
 		name    string
-		a       Option
-		args    args
+		src     string
+		want    Option
 		wantErr bool
 	}{
-		// TODO: Add test cases.
+		{
+			name: "IncludeTimestamp",
+			src:  "IncludeTimestamp",
+			want: IncludeTimestamp,
+		},
+		{
+			name: "IncludeTimestamp|InlineLineNumbers",
+			src:  "IncludeTimestamp|InlineLineNumbers",
+			want: IncludeTimestamp | InlineLineNumbers,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if err := tt.a.UnmarshalText(tt.args.b); (err != nil) != tt.wantErr {
+			var opt Option
+			got := &opt
+
+			if err := got.UnmarshalText([]byte(tt.src)); (err != nil) != tt.wantErr {
 				t.Errorf("UnmarshalText() error = %v, wantErr %v", err, tt.wantErr)
+			}
+
+			if opt != tt.want {
+				t.Errorf("UnmarshalText() got = %v, want %v", got, tt.want)
 			}
 		})
 	}

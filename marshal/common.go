@@ -239,26 +239,22 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 						})
 				}).
 				Append("return nil")
-			if util.BitMap {
-			} else {
-				w.
-					Import("", jsonPackage).
-					Append("var s string").
-					If("err := json.Unmarshal(b, &s); err!= nil", func(w util.Writer) {
-						w.Append("return err")
-					}, nil).
-					If("v, ok := "+decodeFunc+"([]byte(s)); ok", func(w util.Writer) {
-						w.Append("*a = v")
-					}, nil).
-					Append("return nil")
-			}
 		}).
 		FuncWhen(util.Text && util.Unmarshal, typeDef+"UnmarshalText", byteArgs, errorReturn, func(w util.Writer) {
-			w.
-				If("v, ok := "+decodeFunc+"(b); ok", func(w util.Writer) {
+			if util.BitMap {
+				w.
+					Import("", stringsPackage).
+					Block("for _, s := range strings.Split(string(b),\"|\")", "{", "}", func(w util.Writer) {
+						w.If("f, e := "+decodeMap+"[s]; e", func(w util.Writer) {
+							w.Appendf("*a |= f")
+						}, nil)
+					})
+			} else {
+				w.If("v, ok := "+decodeFunc+"(b); ok", func(w util.Writer) {
 					w.Append("*a = v")
-				}, nil).
-				Append("return nil")
+				}, nil)
+			}
+			w.Append("return nil")
 		}).
 		FuncWhen(util.Yaml && util.Unmarshal, typeDef+"UnmarshalYAML", []string{"node *yaml.Node"}, errorReturn, func(w util.Writer) {
 			w.
