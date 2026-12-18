@@ -5,6 +5,7 @@ package examples
 //go:generate stringer -type=Option
 //go:generate go-buildtool lookup --type=Option
 //go:generate go-buildtool bitmap --type=Option
+//go:generate go-buildtool marshal --type=Option --text --yaml --json --xml --xml-attr --bitmap
 type Option uint8
 
 const (

@@ -30,12 +30,9 @@ Options:
 		RunE: marshal,
 	}
 
-	(util.TypeFlag | util.LookupFlag | util.ShowPrivateFlag | util.FileFormatsFlag).SetFlags(cmd)
+	(util.TypeFlag | util.LookupFlag | util.ShowPrivateFlag | util.FileFormatsFlag | util.MarshalFlag | util.UnmarshalFlag | util.BitMapFlag).SetFlags(cmd)
 
-	// Lookup is required here
-	util.LookupFlag.MarkRequired(cmd.Flags())
-
-	// One of each file type
+	// We need at least one file type declared
 	util.FileFormatsFlag.MarkFlagsOneRequired(cmd)
 
 	return cmd

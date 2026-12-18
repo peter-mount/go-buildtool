@@ -17,10 +17,17 @@ func _() {
 	_ = x[TagsFlag-8]
 	_ = x[IncludeTestsFlag-16]
 	_ = x[ShowPrivateFlag-32]
-	_ = x[JsonFlag-64]
-	_ = x[XmlElementFlag-128]
-	_ = x[XmlAttrFlag-256]
-	_ = x[YamlFlag-512]
+	_ = x[TextFlag-64]
+	_ = x[JsonFlag-128]
+	_ = x[XmlElementFlag-256]
+	_ = x[XmlAttrFlag-512]
+	_ = x[YamlFlag-1024]
+	_ = x[MarshalFlag-2048]
+	_ = x[UnmarshalFlag-4096]
+	_ = x[BitMapFlag-8192]
+}
+
+func (a Flag) _is_bitmap_type_() {
 }
 
 // Is returns true if this Flag has the required bits set.
@@ -51,7 +58,7 @@ func (a Flag) Set(b Flag) Flag {
 
 // IsValid returns true if this Flag has a valid value.
 func (a Flag) IsValid() bool {
-	return a.Mask(Flag(1023)) == a
+	return a.Mask(Flag(16383)) == a
 }
 
 // AllSet returns an iterator of each %s which is set in this %s.
@@ -66,5 +73,5 @@ func (a Flag) AllSet() iter.Seq[Flag] {
 }
 
 var (
-	_Flag_goBuildTool_allBits = [...]Flag{1, 2, 4, 8, 16, 32, 64, 128, 256, 512}
+	_Flag_goBuildTool_allBits = [...]Flag{1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192}
 )
