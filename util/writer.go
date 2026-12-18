@@ -59,12 +59,15 @@ type Writer interface {
 	Validate([]Constant) Writer
 
 	Func(name string, args []string, ret string, f BlockWriter) Writer
+	FuncWhen(p bool, name string, args []string, ret string, f BlockWriter) Writer
 
 	Const(f BlockWriter) Writer
 
 	Var(f BlockWriter) Writer
 
 	Block(name, open, close string, f BlockWriter) Writer
+
+	When(p bool, f BlockWriter) Writer
 
 	If(cond string, true, false BlockWriter) Writer
 
@@ -156,6 +159,13 @@ func (w *writer) BlankLine() Writer {
 	return w.Append("")
 }
 
+func (w *writer) When(p bool, f BlockWriter) Writer {
+	if p {
+		f(w)
+	}
+	return w
+}
+
 func (w *writer) Import(alias, path string) Writer {
 	if oldAlias, exists := w.imports[path]; !exists {
 		w.imports[path] = alias
@@ -170,6 +180,13 @@ func (w *writer) Import(alias, path string) Writer {
 
 func (w *writer) Comment(f string, a ...any) Writer {
 	return w.Appendf("// "+f, a...)
+}
+
+func (w *writer) FuncWhen(p bool, name string, args []string, ret string, f BlockWriter) Writer {
+	if p {
+		w.Func(name, args, ret, f)
+	}
+	return w
 }
 
 func (w *writer) Func(name string, args []string, ret string, f BlockWriter) Writer {
