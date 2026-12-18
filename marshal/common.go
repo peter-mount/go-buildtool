@@ -159,7 +159,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 					}).
 					Block("switch len(s)", "{", "}", func(w util.Writer) {
 						w.
-							Append("case 0: return []byte(\"null\"),nil").
+							Append("case 0: return []byte(\"null\"), nil").
 							Append("case 1: return json.Marshal(&s[0])").
 							Append("default: return json.Marshal(s)")
 					})
@@ -168,26 +168,32 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 					w.Append("return []byte(v)")
 				}, nil)
 			}
-			w.
-				Import("", jsonPackage).
-				Append("var err error").
-				Appendf("b := %s(a)", encodeFunc).
-				If("len(b) > 0", func(w util.Writer) {
-					w.
-						Append("s:= string(b)").
-						Append("b, err = json.Marshal(&s)")
-				}, nil).
-				Append("return b, err")
 		}).
 		FuncWhen(util.Text && util.Marshal, typeDef+"MarshalText", nil, byteErrorReturn, func(w util.Writer) {
 			w.
-				Import("", yamlPackage).
 				Appendf("return %s(a), nil", encodeFunc)
 		}).
-		FuncWhen(util.Yaml && util.Marshal, typeDef+"MarshalYAML", nil, interfaceErrorReturn, func(w util.Writer) {
-			w.
-				Import("", yamlPackage).
-				Appendf("return %s(a), nil", encodeFunc)
+		FuncWhen(util.Yaml && util.Marshal, "(a "+typeName+") MarshalYAML", nil, interfaceErrorReturn, func(w util.Writer) {
+			if util.BitMap {
+				w.
+					Import("", yamlPackage).
+					Append("var s []string").
+					Block("for f := range a.AllSet()", "{", "}", func(w util.Writer) {
+						w.If("v, e := "+encodeMap+"[f]; e", func(w util.Writer) {
+							w.Appendf("s = append(s, v)")
+						}, nil)
+					}).
+					Block("switch len(s)", "{", "}", func(w util.Writer) {
+						w.
+							Append("case 0: return nil, nil").
+							Append("case 1: return s[0], nil").
+							Append("default: return s, nil")
+					})
+			} else {
+				w.If("v, e := "+encodeMap+"[*s]; e", func(w util.Writer) {
+					w.Append("return []byte(v)")
+				}, nil)
+			}
 		}).
 		//
 		// Unmarshal methods

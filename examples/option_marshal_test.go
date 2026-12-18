@@ -96,21 +96,23 @@ func TestOption_MarshalYAML(t *testing.T) {
 		{
 			name:   "IncludeTimestamp",
 			option: IncludeTimestamp,
-			want:   `{"myOption":"IncludeTimestamp"}`,
+			want:   "myOption: IncludeTimestamp\n",
 		},
 		{
 			name:   "IncludeTimestamp InlineLineNumbers",
 			option: IncludeTimestamp | InlineLineNumbers,
-			want:   `{"myOption":["IncludeTimestamp","InlineLineNumbers"]}`,
+			want: "myOption:\n" +
+				"    - IncludeTimestamp\n" +
+				"    - InlineLineNumbers\n",
 		},
 		{
 			name:   "Invalid",
 			option: Option(0),
-			want:   `{"myOption":null}`,
+			want:   "myOption: null\n",
 		},
 	}
 	type obj struct {
-		MyOption Option `json:"myOption"`
+		MyOption Option `yaml:"myOption"`
 	}
 
 	for _, tt := range tests {
