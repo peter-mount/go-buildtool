@@ -56,11 +56,9 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 
 	typePtr := "*" + typeName
 	typeDef := "(a " + typePtr + ") "
-	typeRet := "(" + typeName + ", bool)"
 
 	// Lookup function
 	decodeMap := util.VarName(typeName, "decode_m")
-	decodeFunc := util.VarName(typeName, "decode_f")
 	encodeMap := util.VarName(typeName, "encode_m")
 
 	util.NewWriter(pkg, typeName).
@@ -73,7 +71,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 					func(w util.Writer) {
 						for _, c := range constants {
 							if c.IsPublic() || util.ShowPrivate {
-								w.Appendf("%q:%d,", c.Name, c.Value)
+								w.Appendf("%q: %d,", c.Name, c.Value)
 							}
 						}
 					})
@@ -86,36 +84,11 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 					func(w util.Writer) {
 						for _, c := range constants {
 							if c.IsPublic() || util.ShowPrivate {
-								w.Appendf("%d:%q,", c.Value, c.Name)
+								w.Appendf("%d: %q,", c.Value, c.Name)
 							}
 						}
 					})
 			}
-		}).
-		// Decode the type
-		FuncWhen(util.Unmarshal, decodeFunc, byteArgs, typeRet, func(w util.Writer) {
-			w.
-				If("len(b) > 0", func(w util.Writer) {
-					if util.BitMap {
-						w.
-							Import("", stringsPackage).
-							Appendf("var a %s", typeName).
-							Appendf("found := false").
-							Block("for _, s := range strings.Split(string(b),\",\")", "{", "}", func(w util.Writer) {
-								w.If("v, e := "+decodeMap+"[s]; e", func(w util.Writer) {
-									w.
-										Append("a |= v").
-										Append("found = true")
-								}, nil)
-							}).
-							Append("return a, found")
-					} else {
-						w.If("v, e := "+decodeMap+"[string(b)]; e", func(w util.Writer) {
-							w.Append("return v, true")
-						}, nil)
-					}
-				}, nil)
-			w.Appendf("return %s, false", util.DefaultConstant(constants))
 		}).
 		//
 		// Marshal methods
@@ -243,8 +216,8 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 						}, nil)
 					})
 			} else {
-				w.If("v, ok := "+decodeFunc+"(b); ok", func(w util.Writer) {
-					w.Append("*a = v")
+				w.If("f, e := "+decodeMap+"[s]; e", func(w util.Writer) {
+					w.Appendf("*a = f")
 				}, nil)
 			}
 			w.Append("return nil")
@@ -252,8 +225,8 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 		FuncWhen(util.Yaml && util.Unmarshal, typeDef+"UnmarshalYAML", []string{"node *yaml.Node"}, errorReturn, func(w util.Writer) {
 			w.
 				Import("", yamlPackage).
-				If("v, ok := "+decodeFunc+"([]byte(node.Value)); ok", func(w util.Writer) {
-					w.Append("*a = v")
+				If("f, e := "+decodeMap+"[node.Value]; e", func(w util.Writer) {
+					w.Appendf("*a = f")
 				}, nil).
 				Append("return nil")
 		})

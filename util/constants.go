@@ -42,7 +42,7 @@ func (w *writer) Validate(constants []Constant) Writer {
 			Comment("to regenerate this code").
 			Append("var x [1]struct{}")
 		for _, c := range constants {
-			w.Appendf("_ = x[%s - %s]", c.OriginalName, c.String)
+			w.Appendf("_ = x[%s-%s]", c.OriginalName, c.String)
 		}
 	})
 }
