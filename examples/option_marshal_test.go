@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"github.com/aymanbagabas/go-udiff"
 	"gopkg.in/yaml.v3"
-	"reflect"
 	"testing"
 )
 
@@ -218,51 +217,6 @@ func TestOption_UnmarshalYAML(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if err := tt.a.UnmarshalYAML(tt.args.node); (err != nil) != tt.wantErr {
 				t.Errorf("UnmarshalYAML() error = %v, wantErr %v", err, tt.wantErr)
-			}
-		})
-	}
-}
-
-func Test__Option_goBuildTool_decode_f(t *testing.T) {
-	type args struct {
-		b []byte
-	}
-	tests := []struct {
-		name  string
-		args  args
-		want  Option
-		want1 bool
-	}{
-		// TODO: Add test cases.
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got, got1 := _Option_goBuildTool_decode_f(tt.args.b)
-			if got != tt.want {
-				t.Errorf("_Option_goBuildTool_decode_f() got = %v, want %v", got, tt.want)
-			}
-			if got1 != tt.want1 {
-				t.Errorf("_Option_goBuildTool_decode_f() got1 = %v, want %v", got1, tt.want1)
-			}
-		})
-	}
-}
-
-func Test__Option_goBuildTool_encode_f(t *testing.T) {
-	type args struct {
-		s *Option
-	}
-	tests := []struct {
-		name string
-		args args
-		want []byte
-	}{
-		// TODO: Add test cases.
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := _Option_goBuildTool_encode_f(tt.args.s); !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("_Option_goBuildTool_encode_f() = %v, want %v", got, tt.want)
 			}
 		})
 	}

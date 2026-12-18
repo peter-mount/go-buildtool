@@ -56,14 +56,12 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 
 	typePtr := "*" + typeName
 	typeDef := "(a " + typePtr + ") "
-	typeArgs := []string{"s " + typePtr}
 	typeRet := "(" + typeName + ", bool)"
 
 	// Lookup function
 	decodeMap := util.VarName(typeName, "decode_m")
 	decodeFunc := util.VarName(typeName, "decode_f")
 	encodeMap := util.VarName(typeName, "encode_m")
-	encodeFunc := util.VarName(typeName, "encode_f")
 
 	util.NewWriter(pkg, typeName).
 		Validate(constants).
@@ -93,31 +91,6 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 						}
 					})
 			}
-		}).
-		// Encode the type
-		FuncWhen(util.Marshal, encodeFunc, typeArgs, byteReturn, func(w util.Writer) {
-			w.
-				If("s!=nil", func(w util.Writer) {
-					if util.BitMap {
-						w.
-							Append("var a []string").
-							Block("for f := range s.AllSet()", "{", "}", func(w util.Writer) {
-								w.If("v, e := "+encodeMap+"[f]; e", func(w util.Writer) {
-									w.Appendf("a = append(a, v)")
-								}, nil)
-							}).
-							If("len(a)>0", func(w util.Writer) {
-								w.
-									Import("", stringsPackage).
-									Append("return []byte(strings.Join(a,\",\"))")
-							}, nil)
-					} else {
-						w.If("v, e := "+encodeMap+"[*s]; e", func(w util.Writer) {
-							w.Append("return []byte(v)")
-						}, nil)
-					}
-				}, nil)
-			w.Append("return nil")
 		}).
 		// Decode the type
 		FuncWhen(util.Unmarshal, decodeFunc, byteArgs, typeRet, func(w util.Writer) {
@@ -171,7 +144,27 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 		}).
 		FuncWhen(util.Text && util.Marshal, typeDef+"MarshalText", nil, byteErrorReturn, func(w util.Writer) {
 			w.
-				Appendf("return %s(a), nil", encodeFunc)
+				If("a != nil", func(w util.Writer) {
+					if util.BitMap {
+						w.
+							Append("var s []string").
+							Block("for f := range a.AllSet()", "{", "}", func(w util.Writer) {
+								w.If("v, e := "+encodeMap+"[f]; e", func(w util.Writer) {
+									w.Appendf("s = append(s, v)")
+								}, nil)
+							}).
+							If("len(s) > 0", func(w util.Writer) {
+								w.
+									Import("", stringsPackage).
+									Append("return []byte(strings.Join(s,\",\")), nil")
+							}, nil)
+					} else {
+						w.If("v, e := "+encodeMap+"[*s]; e", func(w util.Writer) {
+							w.Append("return []byte(v), nil")
+						}, nil)
+					}
+				}, nil)
+			w.Append("return []byte(\"nil\"), nil")
 		}).
 		FuncWhen(util.Yaml && util.Marshal, "(a "+typeName+") MarshalYAML", nil, interfaceErrorReturn, func(w util.Writer) {
 			if util.BitMap {
