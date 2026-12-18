@@ -67,6 +67,8 @@ type Writer interface {
 
 	Block(name, open, close string, f BlockWriter) Writer
 
+	BlockWhen(p bool, name, open, close string, f BlockWriter) Writer
+
 	When(p bool, f BlockWriter) Writer
 
 	If(cond string, true, false BlockWriter) Writer
@@ -156,7 +158,7 @@ func (w *writer) indent(f BlockWriter) Writer {
 }
 
 func (w *writer) BlankLine() Writer {
-	return w.Append("")
+	return w.removeLastBlank().Append("")
 }
 
 func (w *writer) When(p bool, f BlockWriter) Writer {
@@ -208,6 +210,13 @@ func (w *writer) Const(f BlockWriter) Writer {
 
 func (w *writer) Var(f BlockWriter) Writer {
 	return w.Block("var", "(", ")", f)
+}
+
+func (w *writer) BlockWhen(p bool, name, open, close string, f BlockWriter) Writer {
+	if p {
+		w.Block(name, open, close, f)
+	}
+	return w
 }
 
 func (w *writer) Block(name, open, close string, f BlockWriter) Writer {
