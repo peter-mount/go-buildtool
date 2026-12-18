@@ -54,8 +54,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 		util.Unmarshal = true
 	}
 
-	typePtr := "*" + typeName
-	typeDef := "(a " + typePtr + ") "
+	typeDef := "(a *" + typeName + ") "
 
 	// Lookup function
 	decodeMap := util.VarName(typeName, "decode_m")
