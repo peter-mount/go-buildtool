@@ -200,15 +200,58 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 		//
 		FuncWhen(util.Json && util.Unmarshal, typeDef+"UnmarshalJSON", byteArgs, errorReturn, func(w util.Writer) {
 			w.
-				Import("", jsonPackage).
-				Append("var s string").
-				If("err := json.Unmarshal(b, &s); err!= nil", func(w util.Writer) {
-					w.Append("return err")
-				}, nil).
-				If("v, ok := "+decodeFunc+"([]byte(s)); ok", func(w util.Writer) {
-					w.Append("*a = v")
-				}, nil).
+				Append("if string(b) == \"null\" { return nil }").
+				Append("var val interface{}").
+				Append("if err := json.Unmarshal(b, &val); err != nil { return err }").
+				Block("switch v := val.(type)", "{", "}", func(w util.Writer) {
+					w.
+						Block("case string:", "", "", func(w util.Writer) {
+							w.If("f, e := "+decodeMap+"[v]; e", func(w util.Writer) {
+								w.Appendf("*a = f")
+							}, nil)
+						}).
+						BlockWhen(util.BitMap, "case []interface{}:", "", "", func(w util.Writer) {
+							w.
+								Block("for _, elem := range v", "{", "}", func(w util.Writer) {
+									w.
+										Block("switch s := elem.(type)", "{", "}", func(w util.Writer) {
+											w.
+												Block("case string:", "", "", func(w util.Writer) {
+													w.If("f, e := "+decodeMap+"[s]; e", func(w util.Writer) {
+														w.Appendf("*a |= f")
+													}, nil)
+												}).
+												Block("case float64:", "", "", func(w util.Writer) {
+													w.Appendf("*a |= %s(s)", typeName)
+												}).
+												Block("default:", "", "", func(w util.Writer) {
+													w.Append(`return fmt.Errorf("unexpected JSON type: %T",v)`)
+												})
+										})
+								})
+						}).
+						Block("case float64:", "", "", func(w util.Writer) {
+							w.Appendf("*a = %s(v)", typeName)
+						}).
+						Import("", "fmt").
+						Block("default:", "", "", func(w util.Writer) {
+							w.Append(`return fmt.Errorf("unexpected JSON type: %T",v)`)
+						})
+				}).
 				Append("return nil")
+			if util.BitMap {
+			} else {
+				w.
+					Import("", jsonPackage).
+					Append("var s string").
+					If("err := json.Unmarshal(b, &s); err!= nil", func(w util.Writer) {
+						w.Append("return err")
+					}, nil).
+					If("v, ok := "+decodeFunc+"([]byte(s)); ok", func(w util.Writer) {
+						w.Append("*a = v")
+					}, nil).
+					Append("return nil")
+			}
 		}).
 		FuncWhen(util.Text && util.Unmarshal, typeDef+"UnmarshalText", byteArgs, errorReturn, func(w util.Writer) {
 			w.

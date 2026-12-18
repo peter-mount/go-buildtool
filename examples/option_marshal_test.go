@@ -134,21 +134,35 @@ func TestOption_MarshalYAML(t *testing.T) {
 }
 
 func TestOption_UnmarshalJSON(t *testing.T) {
-	type args struct {
-		b []byte
+	type obj struct {
+		MyOption *Option `json:"myOption"`
 	}
 	tests := []struct {
 		name    string
-		a       Option
-		args    args
+		src     string
+		want    Option
 		wantErr bool
 	}{
-		// TODO: Add test cases.
+		{
+			name: "IncludeTimestamp",
+			src:  `{"myOption": "IncludeTimestamp"}`,
+			want: IncludeTimestamp,
+		},
+		{
+			name: "IncludeTimestamp|InlineLineNumbers",
+			src:  `{"myOption": ["IncludeTimestamp","InlineLineNumbers"]}`,
+			want: IncludeTimestamp | InlineLineNumbers,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if err := tt.a.UnmarshalJSON(tt.args.b); (err != nil) != tt.wantErr {
+			var o obj
+			if err := json.Unmarshal([]byte(tt.src), &o); (err != nil) != tt.wantErr {
 				t.Errorf("UnmarshalJSON() error = %v, wantErr %v", err, tt.wantErr)
+			}
+
+			if got := *o.MyOption; got != tt.want {
+				t.Errorf("UnmarshalJSON() got = %v, want %v", got, tt.want)
 			}
 		})
 	}
