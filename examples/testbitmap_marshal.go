@@ -156,9 +156,22 @@ func (a *TestBitMap) UnmarshalText(b []byte) error {
 	return nil
 }
 
-func (a *TestBitMap) UnmarshalYAML(node *yaml.Node) error {
-	if f, e := _TestBitMap_gobuildtool_marshal_d_m[node.Value]; e {
-		*a = f
+func (a *TestBitMap) UnmarshalYAML(n *yaml.Node) error {
+	*a = TestBitMap(0)
+	return a._gobuildtool_marshal_yaml_um(n)
+}
+
+func (a *TestBitMap) _gobuildtool_marshal_yaml_um(n *yaml.Node) error {
+	if k := n.Kind; k == yaml.ScalarNode {
+		if f, e := _TestBitMap_gobuildtool_marshal_d_m[n.Value]; e {
+			*a |= f
+		}
+	} else if k == yaml.SequenceNode {
+		for _, c := range n.Content {
+			if err := a._gobuildtool_marshal_yaml_um(c); err != nil {
+				return err
+			}
+		}
 	}
 
 	return nil

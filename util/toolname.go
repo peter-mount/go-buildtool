@@ -8,9 +8,10 @@ import (
 )
 
 var (
-	commandName string // Command name in use, e.g. "lookup"
-	toolName    string // Tool name in use, e.g. "go-buildtool lookup"
-	varFormat   string // "Var prefix, e.g. "_%s_go_buildtool_lookup_"
+	commandName  string // Command name in use, e.g. "lookup"
+	toolName     string // Tool name in use, e.g. "go-buildtool lookup"
+	varFormat    string // Var prefix, e.g. "_%s_gobuildtool_lookup_"
+	methodFormat string // Method prefix, e.g. "_gobuildtool_lookup_"
 )
 
 // ToolName the full name of the tool, e.g. "some tool name" if the command "name" has two
@@ -41,6 +42,7 @@ func SetToolName(cmd *cobra.Command) {
 	toolName = strings.Join(a, " ")
 
 	varFormat = "_%s_" + strings.Map(varMapper, toolName) + "_"
+	methodFormat = "_" + strings.Map(varMapper, toolName) + "_"
 }
 
 func varMapper(r rune) rune {
@@ -78,6 +80,12 @@ func VarName(typeName, name string, a ...any) string {
 	args = append(args, typeName)
 	args = append(args, a...)
 	return fmt.Sprintf(varFormat+name, args...)
+}
+
+// MethodName creates a method name similar to VarName.
+// The main difference is that we don't include the typename as its usually part of the type, so it's overkill.
+func MethodName(name string, a ...any) string {
+	return fmt.Sprintf(methodFormat+name, a...)
 }
 
 func GetPattern(patterns []string) string {

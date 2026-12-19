@@ -59,6 +59,9 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 	decodeMap := util.VarName(typeName, "d_m")
 	encodeMap := util.VarName(typeName, "e_m")
 
+	// private method name, if Yaml && BitMap
+	yamlUnmarshal := util.MethodName("yaml_um")
+
 	w := util.NewWriter(pkg, typeName)
 	imports := w.Imports()
 
@@ -256,14 +259,60 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 			w.Append("return nil")
 		}).
 		FuncWhen(
-			util.Yaml && util.Unmarshal, typeDef+"UnmarshalYAML",
-			[]string{fmt.Sprintf("node *%s.Node", imports.Get(yamlPackage))},
+			util.Yaml && util.Unmarshal,
+			typeDef+"UnmarshalYAML",
+			[]string{fmt.Sprintf("n *%s.Node", imports.Get(yamlPackage))},
+			errorReturn,
+			func(w util.Writer) {
+				if util.BitMap {
+					w.
+						Appendf("*a = %s(0)", typeName).
+						Appendf("return a.%s(n)", yamlUnmarshal)
+				} else {
+					w.
+						If(fmt.Sprintf("n.Kind == %s.ScalarNode", imports.Get(yamlPackage)),
+							func(w util.Writer) {
+								w.If("f, e := "+decodeMap+"[n.Value]; e", func(w util.Writer) {
+									w.Append("*a = f")
+								}, nil)
+							}, nil).
+						RemoveLastBlank().
+						Append("return nil")
+				}
+			}).
+		FuncWhen(
+			util.Yaml && util.Unmarshal && util.BitMap,
+			typeDef+yamlUnmarshal,
+			[]string{fmt.Sprintf("n *%s.Node", imports.Get(yamlPackage))},
 			errorReturn,
 			func(w util.Writer) {
 				w.
-					If("f, e := "+decodeMap+"[node.Value]; e", func(w util.Writer) {
-						w.Appendf("*a = f")
-					}, nil).
+					Appendf("if k := n.Kind; k == %s.ScalarNode {", imports.Get(yamlPackage)).
+					Indent(func(w util.Writer) {
+						w.If("f, e := "+decodeMap+"[n.Value]; e", func(w util.Writer) {
+							w.Appendf("*a |= f")
+						}, nil)
+					})
+
+				if util.BitMap {
+					w.
+						RemoveLastBlank().
+						Appendf("} else if k == %s.SequenceNode {", imports.Get(yamlPackage)).
+						Indent(func(w util.Writer) {
+							w.Block("for _, c := range n.Content", "{", "}", func(w util.Writer) {
+								w.If(
+									fmt.Sprintf("err := a.%s(c); err != nil", yamlUnmarshal),
+									func(w util.Writer) {
+										w.Appendf("return err")
+									}, nil)
+							})
+						})
+				}
+
+				w.
+					RemoveLastBlank().
+					Append("}"). // close if block
+					BlankLine().
 					Append("return nil")
 			})
 

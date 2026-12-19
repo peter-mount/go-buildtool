@@ -81,9 +81,9 @@ type Writer interface {
 
 	If(cond string, true, false BlockWriter) Writer
 
-	removeLastBlank() Writer
+	RemoveLastBlank() Writer
 
-	indent(blockWriter BlockWriter) Writer
+	Indent(blockWriter BlockWriter) Writer
 
 	write() error
 }
@@ -162,14 +162,14 @@ func (w *writer) Appendf(f string, a ...any) Writer {
 	return w.Append(fmt.Sprintf(f, a...))
 }
 
-func (w *writer) removeLastBlank() Writer {
+func (w *writer) RemoveLastBlank() Writer {
 	if l := len(w.lines) - 1; strings.TrimSpace(w.lines[l]) == "" {
 		w.lines = w.lines[:l]
 	}
 	return w
 }
 
-func (w *writer) indent(f BlockWriter) Writer {
+func (w *writer) Indent(f BlockWriter) Writer {
 	old := w.prefix
 	defer func() { w.prefix = old }()
 
@@ -179,7 +179,7 @@ func (w *writer) indent(f BlockWriter) Writer {
 }
 
 func (w *writer) BlankLine() Writer {
-	return w.removeLastBlank().Append("")
+	return w.RemoveLastBlank().Append("")
 }
 
 func (w *writer) When(p bool, f BlockWriter) Writer {
@@ -231,8 +231,8 @@ func (w *writer) BlockWhen(p bool, name, open, close string, f BlockWriter) Writ
 func (w *writer) Block(name, open, close string, f BlockWriter) Writer {
 	return w.
 		Appendf("%s %s", name, open).
-		indent(f).
-		removeLastBlank().
+		Indent(f).
+		RemoveLastBlank().
 		Append(close).
 		BlankLine()
 }
@@ -240,17 +240,17 @@ func (w *writer) Block(name, open, close string, f BlockWriter) Writer {
 func (w *writer) If(cond string, true, false BlockWriter) Writer {
 	w.
 		Appendf("if %s {", cond).
-		indent(true)
+		Indent(true)
 
 	if false != nil {
 		w.
-			removeLastBlank().
+			RemoveLastBlank().
 			Append("} else {").
-			indent(false)
+			Indent(false)
 	}
 
 	return w.
-		removeLastBlank().
+		RemoveLastBlank().
 		Append("}").
 		BlankLine()
 }

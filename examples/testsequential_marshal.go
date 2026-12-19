@@ -117,10 +117,11 @@ func (a *TestSequential) UnmarshalText(b []byte) error {
 	return nil
 }
 
-func (a *TestSequential) UnmarshalYAML(node *yaml.Node) error {
-	if f, e := _TestSequential_gobuildtool_marshal_d_m[node.Value]; e {
-		*a = f
+func (a *TestSequential) UnmarshalYAML(n *yaml.Node) error {
+	if n.Kind == yaml.ScalarNode {
+		if f, e := _TestSequential_gobuildtool_marshal_d_m[n.Value]; e {
+			*a = f
+		}
 	}
-
 	return nil
 }

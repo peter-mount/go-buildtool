@@ -299,7 +299,9 @@ func TestBitMap_UnmarshalYAML(t *testing.T) {
 		},
 		{
 			name: "IncludeTimestamp|InlineLineNumbers",
-			src:  "myOption:\n    - IncludeTimestamp\n    - InlineLineNumbers\n",
+			src: "myOption:\n" +
+				"    - IncludeTimestamp\n" +
+				"    - InlineLineNumbers\n",
 			want: IncludeTimestamp | InlineLineNumbers,
 		},
 	}
