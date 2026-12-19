@@ -85,6 +85,11 @@ type Writer interface {
 
 	Indent(blockWriter BlockWriter) Writer
 
+	Switch(cond string, f BlockWriter) Writer
+	Case(cond string, f BlockWriter) Writer
+	CaseWhen(p bool, cond string, f BlockWriter) Writer
+	Default(f BlockWriter) Writer
+
 	write() error
 }
 
@@ -253,4 +258,38 @@ func (w *writer) If(cond string, true, false BlockWriter) Writer {
 		RemoveLastBlank().
 		Append("}").
 		BlankLine()
+}
+
+func (w *writer) Switch(cond string, f BlockWriter) Writer {
+	if cond == "" {
+		w.Append("switch {")
+	} else {
+		w.Appendf("switch %s {", cond)
+	}
+	// Do not indent a select as case/default is indented at the same level
+	f(w)
+	return w.
+		Append("}").
+		BlankLine()
+}
+
+func (w *writer) Default(f BlockWriter) Writer {
+	return w.
+		RemoveLastBlank().
+		Append("default:").
+		Indent(f)
+}
+
+func (w *writer) Case(cond string, f BlockWriter) Writer {
+	return w.
+		RemoveLastBlank().
+		Appendf("case %s:", cond).
+		Indent(f)
+}
+
+func (w *writer) CaseWhen(p bool, cond string, f BlockWriter) Writer {
+	if p {
+		w.Case(cond, f)
+	}
+	return w
 }

@@ -106,11 +106,17 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 							w.Appendf("s = append(s, v)")
 						}, nil)
 					}).
-					Block("switch len(s)", "{", "}", func(w util.Writer) {
+					Switch("len(s)", func(w util.Writer) {
 						w.
-							Append("case 0: return []byte(\"null\"), nil").
-							Appendf("case 1: return %s.Marshal(&s[0])", imports.Get(jsonPackage)).
-							Appendf("default: return %s.Marshal(s)", imports.Get(jsonPackage))
+							Case("0", func(w util.Writer) {
+								w.Append("return []byte(\"null\"), nil")
+							}).
+							Case("1", func(w util.Writer) {
+								w.Appendf("return %s.Marshal(&s[0])", imports.Get(jsonPackage))
+							}).
+							Default(func(w util.Writer) {
+								w.Appendf("return %s.Marshal(s)", imports.Get(jsonPackage))
+							})
 					})
 			} else {
 				w.
@@ -151,11 +157,17 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 							w.Appendf("s = append(s, v)")
 						}, nil)
 					}).
-					Block("switch len(s)", "{", "}", func(w util.Writer) {
+					Switch("len(s)", func(w util.Writer) {
 						w.
-							Append("case 0: return nil, nil").
-							Append("case 1: return s[0], nil").
-							Append("default: return s, nil")
+							Case("0", func(w util.Writer) {
+								w.Append("return nil, nil")
+							}).
+							Case("1", func(w util.Writer) {
+								w.Append("return s[0], nil")
+							}).
+							Default(func(w util.Writer) {
+								w.Append("return s, nil")
+							})
 					})
 			} else {
 				w.If("v, e := "+encodeMap+"[a]; e", func(w util.Writer) {
@@ -205,37 +217,35 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 						w.Append("return err")
 					},
 					nil).
-				Block("switch v := val.(type)", "{", "}", func(w util.Writer) {
+				Switch("v := val.(type)", func(w util.Writer) {
 					w.
-						Block("case string:", "", "", func(w util.Writer) {
+						Case("string", func(w util.Writer) {
 							w.If("f, e := "+decodeMap+"[v]; e", func(w util.Writer) {
 								w.Appendf("*a = f")
 							}, nil)
 						}).
-						BlockWhen(util.BitMap, "case []interface{}:", "", "", func(w util.Writer) {
-							w.
-								Block("for _, elem := range v", "{", "}", func(w util.Writer) {
+						CaseWhen(util.BitMap, "[]interface{}", func(w util.Writer) {
+							w.Block("for _, elem := range v", "{", "}", func(w util.Writer) {
+								w.Switch("s := elem.(type)", func(w util.Writer) {
 									w.
-										Block("switch s := elem.(type)", "{", "}", func(w util.Writer) {
-											w.
-												Block("case string:", "", "", func(w util.Writer) {
-													w.If("f, e := "+decodeMap+"[s]; e", func(w util.Writer) {
-														w.Appendf("*a |= f")
-													}, nil)
-												}).
-												Block("case float64:", "", "", func(w util.Writer) {
-													w.Appendf("*a |= %s(s)", typeName)
-												}).
-												Block("default:", "", "", func(w util.Writer) {
-													w.Append(`return fmt.Errorf("unexpected JSON type: %T",v)`)
-												})
+										Case("string", func(w util.Writer) {
+											w.If("f, e := "+decodeMap+"[s]; e", func(w util.Writer) {
+												w.Appendf("*a |= f")
+											}, nil)
+										}).
+										Case("float64", func(w util.Writer) {
+											w.Appendf("*a |= %s(s)", typeName)
+										}).
+										Default(func(w util.Writer) {
+											w.Append(`return fmt.Errorf("unexpected JSON type: %T",v)`)
 										})
 								})
+							})
 						}).
-						Block("case float64:", "", "", func(w util.Writer) {
+						Case("float64", func(w util.Writer) {
 							w.Appendf("*a = %s(v)", typeName)
 						}).
-						Block("default:", "", "", func(w util.Writer) {
+						Default(func(w util.Writer) {
 							w.Appendf(`return %s.Errorf("unexpected JSON type: %%T",v)`, imports.Get("fmt"))
 						})
 				}).
