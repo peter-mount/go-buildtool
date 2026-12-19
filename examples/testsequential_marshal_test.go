@@ -2,6 +2,7 @@ package examples
 
 import (
 	"encoding/json"
+	"encoding/xml"
 	"github.com/aymanbagabas/go-udiff"
 	"gopkg.in/yaml.v3"
 	"testing"
@@ -84,6 +85,51 @@ func TestSequential_MarshalJSON(t *testing.T) {
 
 			if got := string(b); got != tt.want {
 				t.Errorf("MarshalJSON()\n%s",
+					udiff.Unified("got", "want", got, tt.want))
+			}
+		})
+	}
+}
+
+func TestSequential_MarshalXML(t *testing.T) {
+	tests := []struct {
+		name    string
+		option  TestSequential
+		want    string
+		wantErr bool
+	}{
+		{
+			name:   "Whitespace",
+			option: Whitespace,
+			want:   "<obj><myOption>Whitespace</myOption></obj>",
+		},
+		{
+			name:   "String",
+			option: String,
+			want:   "<obj><myOption>String</myOption></obj>",
+		},
+		{
+			name:   "Invalid",
+			option: TestSequential(0),
+			want:   "<obj></obj>",
+		},
+	}
+	type obj struct {
+		MyOption TestSequential `xml:"myOption"`
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			o := &obj{MyOption: tt.option}
+
+			b, err := xml.Marshal(o)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("MarshalXML() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
+
+			if got := string(b); got != tt.want {
+				t.Errorf("MarshalXML()\n%s",
 					udiff.Unified("got", "want", got, tt.want))
 			}
 		})

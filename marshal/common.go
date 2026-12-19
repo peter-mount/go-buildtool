@@ -161,14 +161,47 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 			}
 			w.Append("return \"\", nil")
 		}).
+		FuncWhen(
+			util.XmlElement && util.Marshal,
+			"(a "+typeName+") MarshalXML", []string{
+				fmt.Sprintf("enc *%s.Encoder", imports.Get(xmlPackage)),
+				fmt.Sprintf("start %s.StartElement", imports.Get(xmlPackage)),
+			},
+			errorReturn,
+			func(w util.Writer) {
+				if util.BitMap {
+					w.Block("for f := range a.AllSet()", "{", "}", func(w util.Writer) {
+						w.If("v, e := "+encodeMap+"[f]; e", func(w util.Writer) {
+							w.If("err := enc.EncodeElement(v, start); err != nil", func(w util.Writer) {
+								w.Append("return err")
+							}, nil)
+						}, nil)
+					})
+				} else {
+					w.If("v, e := "+encodeMap+"[a]; e", func(w util.Writer) {
+						w.Append("return enc.EncodeElement(v, start)")
+					}, nil)
+				}
+				w.Append("return enc.Encode(nil)")
+			}).
 		//
 		// Unmarshal methods
 		//
 		FuncWhen(util.Json && util.Unmarshal, typeDef+"UnmarshalJSON", byteArgs, errorReturn, func(w util.Writer) {
 			w.
-				Append("if string(b) == \"null\" { return nil }").
+				If(
+					"string(b) == \"null\"",
+					func(w util.Writer) {
+						w.Append("return nil")
+					},
+					nil).
 				Append("var val interface{}").
-				Appendf("if err := %s.Unmarshal(b, &val); err != nil { return err }", imports.Get(jsonPackage)).
+				If(
+					fmt.Sprintf("err := %s.Unmarshal(b, &val); err != nil", imports.Get(jsonPackage)),
+					func(w util.Writer) {
+						w.Append("return err")
+					},
+					nil).
 				Block("switch v := val.(type)", "{", "}", func(w util.Writer) {
 					w.
 						Block("case string:", "", "", func(w util.Writer) {

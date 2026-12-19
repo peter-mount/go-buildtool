@@ -4,6 +4,7 @@ package examples
 
 import (
 	"encoding/json"
+	"encoding/xml"
 	"fmt"
 	yaml "gopkg.in/yaml.v3"
 	"strings"
@@ -91,14 +92,28 @@ func (a TestBitMap) MarshalYAML() (interface{}, error) {
 	return "", nil
 }
 
+func (a TestBitMap) MarshalXML(enc *xml.Encoder, start xml.StartElement) error {
+	for f := range a.AllSet() {
+		if v, e := _TestBitMap_gobuildtool_marshal_e_m[f]; e {
+			if err := enc.EncodeElement(v, start); err != nil {
+				return err
+			}
+		}
+	}
+
+	return enc.Encode(nil)
+}
+
 func (a *TestBitMap) UnmarshalJSON(b []byte) error {
 	if string(b) == "null" {
 		return nil
 	}
+
 	var val interface{}
 	if err := json.Unmarshal(b, &val); err != nil {
 		return err
 	}
+
 	switch v := val.(type) {
 	case string:
 		if f, e := _TestBitMap_gobuildtool_marshal_d_m[v]; e {

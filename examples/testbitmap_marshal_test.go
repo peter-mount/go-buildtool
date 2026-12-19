@@ -2,6 +2,7 @@ package examples
 
 import (
 	"encoding/json"
+	"encoding/xml"
 	"github.com/aymanbagabas/go-udiff"
 	"gopkg.in/yaml.v3"
 	"testing"
@@ -79,6 +80,51 @@ func TestBitMap_MarshalJSON(t *testing.T) {
 
 			if got := string(b); got != tt.want {
 				t.Errorf("MarshalJSON()\n%s",
+					udiff.Unified("got", "want", got, tt.want))
+			}
+		})
+	}
+}
+
+func TestBitMap_MarshalXML(t *testing.T) {
+	tests := []struct {
+		name    string
+		option  TestBitMap
+		want    string
+		wantErr bool
+	}{
+		{
+			name:   "IncludeTimestamp",
+			option: IncludeTimestamp,
+			want:   "<obj><myOption>IncludeTimestamp</myOption></obj>",
+		},
+		{
+			name:   "IncludeTimestamp InlineLineNumbers",
+			option: IncludeTimestamp | InlineLineNumbers,
+			want:   "<obj><myOption>IncludeTimestamp</myOption><myOption>InlineLineNumbers</myOption></obj>",
+		},
+		{
+			name:   "Invalid",
+			option: TestBitMap(0),
+			want:   "<obj></obj>",
+		},
+	}
+	type obj struct {
+		MyOption TestBitMap `xml:"myOption"`
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			o := &obj{MyOption: tt.option}
+
+			b, err := xml.Marshal(o)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("MarshalXML() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
+
+			if got := string(b); got != tt.want {
+				t.Errorf("MarshalXML()\n%s",
 					udiff.Unified("got", "want", got, tt.want))
 			}
 		})
@@ -201,6 +247,41 @@ func TestBitMap_UnmarshalText(t *testing.T) {
 	}
 }
 
+func TestBitMap_UnmarshalXML(t *testing.T) {
+	type obj struct {
+		MyOption *TestBitMap `xml:"myOption"`
+	}
+	tests := []struct {
+		name    string
+		src     string
+		want    TestBitMap
+		wantErr bool
+	}{
+		{
+			name: "IncludeTimestamp",
+			src:  "<obj><myOption>IncludeTimestamp</myOption></obj>",
+			want: IncludeTimestamp,
+		},
+		{
+			name: "IncludeTimestamp|InlineLineNumbers",
+			src:  "<obj><myOption>IncludeTimestamp</myOption><myOption>InlineLineNumbers</myOption></obj>",
+			want: IncludeTimestamp | InlineLineNumbers,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var o obj
+			if err := xml.Unmarshal([]byte(tt.src), &o); (err != nil) != tt.wantErr {
+				t.Errorf("UnmarshalXML() error = %v, wantErr %v", err, tt.wantErr)
+			}
+
+			if got := *o.MyOption; got != tt.want {
+				t.Errorf("UnmarshalXML() got = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestBitMap_UnmarshalYAML(t *testing.T) {
 	type obj struct {
 		MyOption *TestBitMap `yaml:"myOption"`
@@ -226,11 +307,11 @@ func TestBitMap_UnmarshalYAML(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var o obj
 			if err := yaml.Unmarshal([]byte(tt.src), &o); (err != nil) != tt.wantErr {
-				t.Errorf("UnmarshalJSON() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("UnmarshalYAML() error = %v, wantErr %v", err, tt.wantErr)
 			}
 
 			if got := *o.MyOption; got != tt.want {
-				//t.Errorf("UnmarshalYAML() got = %v, want %v", got, tt.want)
+				t.Errorf("UnmarshalYAML() got = %v, want %v", got, tt.want)
 			}
 		})
 	}

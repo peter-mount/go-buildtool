@@ -4,6 +4,7 @@ package examples
 
 import (
 	"encoding/json"
+	"encoding/xml"
 	"fmt"
 	yaml "gopkg.in/yaml.v3"
 )
@@ -74,14 +75,24 @@ func (a TestSequential) MarshalYAML() (interface{}, error) {
 	return "", nil
 }
 
+func (a TestSequential) MarshalXML(enc *xml.Encoder, start xml.StartElement) error {
+	if v, e := _TestSequential_gobuildtool_marshal_e_m[a]; e {
+		return enc.EncodeElement(v, start)
+	}
+
+	return enc.Encode(nil)
+}
+
 func (a *TestSequential) UnmarshalJSON(b []byte) error {
 	if string(b) == "null" {
 		return nil
 	}
+
 	var val interface{}
 	if err := json.Unmarshal(b, &val); err != nil {
 		return err
 	}
+
 	switch v := val.(type) {
 	case string:
 		if f, e := _TestSequential_gobuildtool_marshal_d_m[v]; e {
