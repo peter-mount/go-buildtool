@@ -37,19 +37,4 @@ The tools available for these types are:
 
 ## Common issues
 
-### Methods not being generated as expected
-This is covered in full in [Pitfalls](PITFALLS.md).
-
-### Errors during compiling
-Most of these are down to changing the constants of the type and not regenerating the code.
-The fix is just to run `go generate` again.
-
-Many of these apply to other generators like [stringer](https://pkg.go.dev/golang.org/x/tools/cmd/stringer) -- the same rules apply here.
-
-#### "invalid array index" or "ConstantName overflows type"
-This happens when you have changed the value of a constant.
-If the constant was formed with `iota`, then adding, removing or moving the constant will cause this error.
-The error is usually *invalid array index*, but *overflows type* happens when the underlying type is an unsigned-integer and the constant value is now lower than before.
-
-#### undefined: ConstantName
-This happens if you have removed the constant *ConstantName* from the type and did not regenerate the code.
+This is covered in full in [FAQ](FAQ.md).
