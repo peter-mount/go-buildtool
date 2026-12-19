@@ -8,8 +8,9 @@ import (
 )
 
 var (
-	commandName string
-	toolName    string
+	commandName string // Command name in use, e.g. "lookup"
+	toolName    string // Tool name in use, e.g. "go-buildtool lookup"
+	varFormat   string // "Var prefix, e.g. "_%s_go_buildtool_lookup_"
 )
 
 // ToolName the full name of the tool, e.g. "some tool name" if the command "name" has two
@@ -31,19 +32,52 @@ func GeneratedFileName(typeName string) string {
 func SetToolName(cmd *cobra.Command) {
 	commandName = cmd.Use
 
-	var cmdName []string
+	var a []string
 	for tool := cmd; tool != nil; tool = tool.Parent() {
-		cmdName = append(cmdName, tool.Use)
+		a = append(a, tool.Use)
 	}
-	slices.Reverse(cmdName)
-	toolName = strings.Join(cmdName, " ")
+	slices.Reverse(a)
+
+	toolName = strings.Join(a, " ")
+
+	varFormat = "_%s_" + strings.Map(varMapper, toolName) + "_"
 }
 
-func VarName(typeName, f string, a ...any) string {
+func varMapper(r rune) rune {
+	switch r {
+	// Remove these
+	case '.', '-', '+', '$', ':', '\\', '/':
+		return -1
+
+	// Change these to '_'
+	case ' ':
+		return '_'
+
+	// Leave alone
+	default:
+		return r
+	}
+}
+
+// VarName returns a variable name which should, hopefully, not collide with any variable name in user code.
+// Although this is primarily for variables, it can also be used for any custom type, function, method or constant.
+//
+// The returned name as the format:
+//
+//	_TYPE_COMMAND_TOOL_NAME
+//
+// where:
+//   - TYPE the type this is attached to via typeName
+//   - COMMAND the command name, e.g. gobuildtool when invoked as go-buildtool as this takes the name of the binary when it was executed.
+//   - TOOL the name of the tool here which generated it.
+//   - NAME the requested variable name.
+//
+// name can be a format specifier, with any arguments in the varargs a
+func VarName(typeName, name string, a ...any) string {
 	var args []any
 	args = append(args, typeName)
 	args = append(args, a...)
-	return fmt.Sprintf("_%s_goBuildTool_"+f, args...)
+	return fmt.Sprintf(varFormat+name, args...)
 }
 
 func GetPattern(patterns []string) string {
