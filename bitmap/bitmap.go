@@ -37,7 +37,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 	typeDef := fmt.Sprintf("(a %s) ", typeName)
 	bArgs := []string{"b " + typeName}
 
-	allBits := util.VarName(typeName, "allBits")
+	allBits := util.VarName(typeName, "b")
 	allBitsDef, validBitMask := compileBits(constants)
 
 	util.NewWriter(pkg, typeName).
@@ -80,7 +80,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 			func(w util.Writer) {
 				w.Appendf("return a.Mask(%s(%d)) == a", typeName, validBitMask)
 			}).
-		Comment("AllSet returns an iterator of each %s which is set in this %s.").
+		Comment("AllSet returns an iterator of each %s bit which is set in this %s.", typeName, typeName).
 		Func(
 			typeDef+"AllSet", nil, fmt.Sprintf("iter.Seq[%s]", typeName),
 			func(w util.Writer) {
@@ -100,7 +100,9 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 					})
 			}).
 		Var(func(w util.Writer) {
-			w.Appendf("%s = [...]%s{%s}", allBits, typeName, allBitsDef)
+			w.
+				Comment("The bits which have a public constant defined").
+				Appendf("%s = [...]%s{%s}", allBits, typeName, allBitsDef)
 		})
 
 	return nil

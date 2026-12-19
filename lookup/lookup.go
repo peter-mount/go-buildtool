@@ -32,9 +32,9 @@ func lookup(cmd *cobra.Command, patterns []string) error {
 
 func generate(pkg *util.Package, typeName string, constants []util.Constant) error {
 	// variable name for our map
-	lookupMapName := util.VarName(typeName, "lookup"+typeName)
+	lookupMapName := util.VarName(typeName, "m")
 
-	// Either use provided function name or use a default one
+	// Function to generate, either use the provided function name or use a default one
 	lookupFuncName := util.Lookup
 	if lookupFuncName == "" {
 		lookupFuncName = "Lookup" + typeName
