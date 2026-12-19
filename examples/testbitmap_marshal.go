@@ -5,7 +5,7 @@ package examples
 import (
 	"encoding/json"
 	"fmt"
-	"gopkg.in/yaml.v3"
+	yaml "gopkg.in/yaml.v3"
 	"strings"
 )
 
@@ -68,7 +68,7 @@ func (a *TestBitMap) MarshalText() ([]byte, error) {
 		}
 	}
 
-	return []byte("nil"), nil
+	return []byte{}, nil
 }
 
 func (a TestBitMap) MarshalYAML() (interface{}, error) {
@@ -87,6 +87,8 @@ func (a TestBitMap) MarshalYAML() (interface{}, error) {
 	default:
 		return s, nil
 	}
+
+	return "", nil
 }
 
 func (a *TestBitMap) UnmarshalJSON(b []byte) error {

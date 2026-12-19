@@ -111,9 +111,11 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 							Appendf("default: return %s.Marshal(s)", imports.Get(jsonPackage))
 					})
 			} else {
-				w.If("v, e := "+encodeMap+"[*s]; e", func(w util.Writer) {
-					w.Append("return []byte(v)")
-				}, nil)
+				w.
+					If("v, e := "+encodeMap+"[*a]; e", func(w util.Writer) {
+						w.Appendf("return %s.Marshal(v)", imports.Get(jsonPackage))
+					}, nil).
+					Appendf("return %s.Marshal(nil)", imports.Get(jsonPackage))
 			}
 		}).
 		FuncWhen(util.Text && util.Marshal, typeDef+"MarshalText", nil, byteErrorReturn, func(w util.Writer) {
@@ -131,12 +133,12 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 								w.Appendf("return []byte(%s.Join(s,\",\")), nil", imports.Get(stringsPackage))
 							}, nil)
 					} else {
-						w.If("v, e := "+encodeMap+"[*s]; e", func(w util.Writer) {
+						w.If("v, e := "+encodeMap+"[*a]; e", func(w util.Writer) {
 							w.Append("return []byte(v), nil")
 						}, nil)
 					}
 				}, nil)
-			w.Append("return []byte(\"nil\"), nil")
+			w.Append("return []byte{}, nil")
 		}).
 		FuncWhen(util.Yaml && util.Marshal, "(a "+typeName+") MarshalYAML", nil, interfaceErrorReturn, func(w util.Writer) {
 			if util.BitMap {
@@ -154,10 +156,11 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 							Append("default: return s, nil")
 					})
 			} else {
-				w.If("v, e := "+encodeMap+"[*s]; e", func(w util.Writer) {
-					w.Append("return []byte(v)")
+				w.If("v, e := "+encodeMap+"[a]; e", func(w util.Writer) {
+					w.Append("return v, nil")
 				}, nil)
 			}
+			w.Append("return \"\", nil")
 		}).
 		//
 		// Unmarshal methods
@@ -166,7 +169,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 			w.
 				Append("if string(b) == \"null\" { return nil }").
 				Append("var val interface{}").
-				Append("if err := json.Unmarshal(b, &val); err != nil { return err }").
+				Appendf("if err := %s.Unmarshal(b, &val); err != nil { return err }", imports.Get(jsonPackage)).
 				Block("switch v := val.(type)", "{", "}", func(w util.Writer) {
 					w.
 						Block("case string:", "", "", func(w util.Writer) {
@@ -198,7 +201,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 							w.Appendf("*a = %s(v)", typeName)
 						}).
 						Block("default:", "", "", func(w util.Writer) {
-							w.Appendf(`return %s.Errorf("unexpected JSON type: %T",v)`, imports.Get("fmt"))
+							w.Appendf(`return %s.Errorf("unexpected JSON type: %%T",v)`, imports.Get("fmt"))
 						})
 				}).
 				Append("return nil")
@@ -214,7 +217,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 							}, nil)
 						})
 			} else {
-				w.If("f, e := "+decodeMap+"[s]; e", func(w util.Writer) {
+				w.If("f, e := "+decodeMap+"[string(b)]; e", func(w util.Writer) {
 					w.Appendf("*a = f")
 				}, nil)
 			}

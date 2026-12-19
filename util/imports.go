@@ -1,6 +1,7 @@
 package util
 
 import (
+	"errors"
 	"fmt"
 	"go/token"
 	"go/types"
@@ -24,21 +25,34 @@ type Imports interface {
 	// IsEmpty returns true if there are no Imports
 	IsEmpty() bool
 
-	// Imports returns an iterator of (alias,path) pairs, orderd by path.
+	// AliasExists returns true if the alias exists, either to a path, reservation or used by go
+	AliasExists(alias string) bool
+
+	// Reserve allows for a word to be reserved, that is cannot be used as a package alias.
+	// Reservations are usually types within the source code.
+	//
+	// The behaviour is:
+	//   - If the word is already in use by a package then this will panic.
+	//   - If empty or just whitespace, then this panics
+	//   - If the word is a go keyword or builtin then this will panic.
+	//   - Once the word has been reserved, then any package that would use this word will get an alias defined.
+	Reserve(s string)
+
+	// Imports returns an iterator of (path,alias) pairs, ordered by path.
 	// If alias is "" then the path is used as-is, otherwise it is the alias used.
 	Imports() iter.Seq2[string, string]
 }
 
 type imports struct {
 	packages map[string]string // map of path to alias
-	aliases  map[string]bool   // map of defined aliases
+	aliases  map[string]string // map of aliases to path. "" means reserved
 }
 
 // NewImports returns a new Imports
 func NewImports() Imports {
 	return &imports{
 		packages: make(map[string]string),
-		aliases:  make(map[string]bool),
+		aliases:  make(map[string]string),
 	}
 }
 
@@ -53,9 +67,26 @@ func (i *imports) Get(path string) string {
 	}
 
 	alias := i.genAlias(path)
-	i.aliases[alias] = true
+	i.aliases[alias] = path
 	i.packages[path] = alias
 	return alias
+}
+
+// AliasExists returns true if the alias exists, either to a path, reservation or used by go
+func (i *imports) AliasExists(alias string) bool {
+	_, exists := i.aliases[alias]
+	return exists || IsNotGoSafe(alias)
+}
+
+// IsNotGoSafe returns true if s is not "go" safe. Specifically if one of the following matches:
+//   - Go keyword's like const, var, if, func, etc.
+//   - Go builtin kike make, append etc.
+func IsNotGoSafe(s string) bool {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return false
+	}
+	return token.Lookup(s).IsKeyword() || types.Universe.Lookup(s) != nil
 }
 
 // genAlias returns a unique alias.
@@ -75,22 +106,11 @@ func (i *imports) genAlias(path string) string {
 
 	// Now generate the final alias, ensuring it's both unique and is go safe
 	alias := baseAlias
-	for count := 1; i.aliases[alias] || IsNotGoSafe(alias); count++ {
+	for count := 1; i.AliasExists(alias); count++ {
 		alias = baseAlias + strconv.Itoa(count)
 	}
 
 	return alias
-}
-
-// IsNotGoSafe returns true if s is not "go" safe. Specifically if one of the following matches:
-//   - Go keyword's like const, var, if, func, etc.
-//   - Go builtin kike make, append etc.
-func IsNotGoSafe(s string) bool {
-	s = strings.TrimSpace(s)
-	if s == "" {
-		return true
-	}
-	return token.Lookup(s).IsKeyword() || types.Universe.Lookup(s) != nil
 }
 
 func (i *imports) Imports() iter.Seq2[string, string] {
@@ -100,9 +120,32 @@ func (i *imports) Imports() iter.Seq2[string, string] {
 			if alias == filepath.Base(path) {
 				alias = ""
 			}
-			if !yield(alias, path) {
+			if !yield(path, alias) {
 				return
 			}
 		}
+	}
+}
+
+func (i *imports) Reserve(s string) {
+	s = strings.TrimSpace(s)
+	path, exists := i.aliases[s]
+	switch {
+	case s == "":
+		panic(errors.New("cannot reserve empty string"))
+
+	case IsNotGoSafe(s):
+		panic(fmt.Errorf("cannot reserve %q as it's a go keyword or builtin", s))
+
+	// Alias exists and is a package
+	case exists && path != "":
+		panic(fmt.Errorf("cannot reserve as alias %q already defined by %q", s, path))
+
+	// it's already a reservation so ignore
+	case exists:
+
+	// reserve the alias
+	default:
+		i.aliases[s] = ""
 	}
 }

@@ -130,7 +130,7 @@ func (w *writer) write() error {
 	// Insert any package imports
 	if !w.imports.IsEmpty() {
 		lines = append(lines, "import (")
-		for alias, path := range w.imports.Imports() {
+		for path, alias := range w.imports.Imports() {
 			line := `"` + path + `"`
 			if alias != "" {
 				line = alias + " " + line

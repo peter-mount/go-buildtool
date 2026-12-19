@@ -1,6 +1,12 @@
 package examples
 
-// TestBitMap provides a bit-mask representing the options for the TeX builder.
+// TestBitMap provides a bit-mask representing a selection of options.
+//
+// We include:
+//   - a stringer, not needed here except to ensure we don't collide with it,
+//   - a lookup method
+//   - bitmap methods
+//   - marshalling and unmarshalling methods for json, xml and yaml as well as plain text
 //
 //go:generate stringer -type=TestBitMap
 //go:generate go-buildtool lookup --type=TestBitMap

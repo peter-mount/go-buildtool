@@ -1,23 +1,31 @@
 package examples
 
-// Kind of a Token
+// TestSequential provides a type a section of options whose values are sequential.
 //
-//go:generate stringer -type=Kind
-//go:generate go-buildtool lookup --type=Kind
-type Kind uint8
+// We include:
+//   - a stringer, not needed here except to ensure we don't collide with it,
+//   - a lookup method
+//   - marshalling and unmarshalling methods for json, xml and yaml as well as plain text
+//
+// We do not include bitmap here as this is a sequential type. See TestBitMap for bitmaps.
+//
+//go:generate stringer -type=TestSequential
+//go:generate go-buildtool lookup --type=TestSequential
+//go:generate go-buildtool marshal --type=TestSequential --text --yaml --json --xml --xml-attr
+type TestSequential uint8
 
 // IsValid returns true if the Token is valid.
 // Invalid tokens can be returned when no valid Token is available.
-func (k Kind) IsValid() bool {
+func (k TestSequential) IsValid() bool {
 	return k > invalidTokenKind && k < endTokenMarker
 }
 
 const (
 	// invalidTokenKind represents an invalid token.
 	// Tokens of this kind are returned by Cursor and List when no Token is available
-	invalidTokenKind Kind = iota
+	invalidTokenKind TestSequential = iota
 
-	// Unknown represents plain text not matched by any other Kind
+	// Unknown represents plain text not matched by any other TestSequential
 	Unknown
 
 	// Whitespace token is a whitespace, value is the content
@@ -43,6 +51,6 @@ const (
 	// Brack representing a pair of [ ] with tokens within them.
 	Brack
 
-	// endTokenMarker marks the end of valid Kind's
+	// endTokenMarker marks the end of valid TestSequential's
 	endTokenMarker
 )
