@@ -43,8 +43,6 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 	util.NewWriter(pkg, typeName).
 		Import("", "iter").
 		Validate(constants).
-		// Hidden marker to indicate that the type represents a bitmap.
-		Func(typeDef+IsBitmapType, nil, "", func(w util.Writer) {}).
 		Comment("Is returns true if this %s has the required bits set.", typeName).
 		Func(
 			typeDef+"Is", bArgs, "bool",
