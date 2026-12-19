@@ -46,13 +46,13 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 	util.NewWriter(pkg, typeName).
 		Validate(constants).
 		Var(func(w util.Writer) {
-			w.Block(
+			w.KeyValueSet(
 				fmt.Sprintf("%s = map[string]%s", lookupMapName, typeName),
-				"{", "}",
-				func(w util.Writer) {
+				"%q", "%d",
+				func(kv util.KeyValues) {
 					for _, c := range constants {
 						if c.IsPublic() || util.ShowPrivate {
-							w.Appendf("%q:%d,", c.Name, c.Value)
+							kv.Add(c.Name, c.Value)
 						}
 					}
 				})

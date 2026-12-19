@@ -28,7 +28,6 @@ var (
 		"DoNotCreateLineNumberMacros": 4,
 		"InlineLineNumbers":           8,
 	}
-
 	_TestBitMap_gobuildtool_marshal_e_m = map[TestBitMap]string{
 		1: "DisableTexSafe",
 		2: "IncludeTimestamp",
@@ -119,7 +118,6 @@ func (a *TestBitMap) UnmarshalJSON(b []byte) error {
 		if f, e := _TestBitMap_gobuildtool_marshal_d_m[v]; e {
 			*a = f
 		}
-
 	case []interface{}:
 		for _, elem := range v {
 			switch s := elem.(type) {
@@ -127,18 +125,14 @@ func (a *TestBitMap) UnmarshalJSON(b []byte) error {
 				if f, e := _TestBitMap_gobuildtool_marshal_d_m[s]; e {
 					*a |= f
 				}
-
 			case float64:
 				*a |= TestBitMap(s)
-
 			default:
 				return fmt.Errorf("unexpected JSON type: %T", v)
 			}
 		}
-
 	case float64:
 		*a = TestBitMap(v)
-
 	default:
 		return fmt.Errorf("unexpected JSON type: %T", v)
 	}

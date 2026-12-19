@@ -36,7 +36,6 @@ var (
 		"Brace":      7,
 		"Brack":      8,
 	}
-
 	_TestSequential_gobuildtool_marshal_e_m = map[TestSequential]string{
 		1: "Unknown",
 		2: "Whitespace",
@@ -98,10 +97,8 @@ func (a *TestSequential) UnmarshalJSON(b []byte) error {
 		if f, e := _TestSequential_gobuildtool_marshal_d_m[v]; e {
 			*a = f
 		}
-
 	case float64:
 		*a = TestSequential(v)
-
 	default:
 		return fmt.Errorf("unexpected JSON type: %T", v)
 	}

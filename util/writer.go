@@ -2,6 +2,7 @@ package util
 
 import (
 	"fmt"
+	"iter"
 	"os"
 	"path/filepath"
 	"strings"
@@ -90,6 +91,8 @@ type Writer interface {
 	CaseWhen(p bool, cond string, f BlockWriter) Writer
 	Default(f BlockWriter) Writer
 
+	KeyValueSet(init, keyFormat, valueFormat string, f func(kv KeyValues)) Writer
+
 	write() error
 }
 
@@ -156,7 +159,11 @@ func (w *writer) Imports() Imports {
 }
 
 func (w *writer) Append(s string) Writer {
-	w.lines = append(w.lines, w.prefix+s)
+	s = w.prefix + s
+	if strings.TrimSpace(s) == "" {
+		s = ""
+	}
+	w.lines = append(w.lines, s)
 	return w
 }
 
@@ -292,4 +299,65 @@ func (w *writer) CaseWhen(p bool, cond string, f BlockWriter) Writer {
 		w.Case(cond, f)
 	}
 	return w
+}
+
+type KeyValues interface {
+	Add(k, v any) KeyValues
+	IsEmpty() bool
+	Rows() iter.Seq2[string, string]
+}
+
+type keyValues struct {
+	keyFormat   string
+	valueFormat string
+	values      [][]string
+}
+
+func (b *keyValues) Add(k, v any) KeyValues {
+	b.values = append(b.values, []string{
+		fmt.Sprintf(b.keyFormat, k),
+		fmt.Sprintf(b.valueFormat, v),
+	})
+	return b
+}
+
+func (b *keyValues) IsEmpty() bool {
+	return len(b.values) == 0
+}
+
+func (b *keyValues) Rows() iter.Seq2[string, string] {
+	return func(yield func(string, string) bool) {
+		for _, c := range b.values {
+			if !yield(c[0], c[1]) {
+				return
+			}
+		}
+	}
+}
+
+func (w *writer) KeyValueSet(init, keyFormat, valueFormat string, f func(kv KeyValues)) Writer {
+	return w.
+		Appendf("%s{", init).
+		Indent(func(w Writer) {
+			b := &keyValues{
+				keyFormat:   keyFormat,
+				valueFormat: valueFormat,
+			}
+			f(b)
+
+			if !b.IsEmpty() {
+				width := 0
+				for key, _ := range b.Rows() {
+					width = max(width, len(key))
+				}
+				// Account for :
+				width++
+
+				format := fmt.Sprintf("%%-%d.%ds %%s,", width, width)
+				for key, value := range b.Rows() {
+					w.Appendf(format, key+":", value)
+				}
+			}
+		}).
+		Append("}")
 }

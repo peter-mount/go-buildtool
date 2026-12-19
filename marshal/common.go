@@ -69,26 +69,26 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 		Validate(constants).
 		Var(func(w util.Writer) {
 			if util.Unmarshal {
-				w.Block(
+				w.KeyValueSet(
 					fmt.Sprintf("%s = map[string]%s", decodeMap, typeName),
-					"{", "}",
-					func(w util.Writer) {
+					"%q", "%d",
+					func(kv util.KeyValues) {
 						for _, c := range constants {
 							if c.IsPublic() || util.ShowPrivate {
-								w.Appendf("%q: %d,", c.Name, c.Value)
+								kv.Add(c.Name, c.Value)
 							}
 						}
 					})
 			}
 
 			if util.Marshal {
-				w.Block(
+				w.KeyValueSet(
 					fmt.Sprintf("%s = map[%s]string", encodeMap, typeName),
-					"{", "}",
-					func(w util.Writer) {
+					"%d", "%q",
+					func(kv util.KeyValues) {
 						for _, c := range constants {
 							if c.IsPublic() || util.ShowPrivate {
-								w.Appendf("%d: %q,", c.Value, c.Name)
+								kv.Add(c.Value, c.Name)
 							}
 						}
 					})
@@ -138,7 +138,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 								}, nil)
 							}).
 							If("len(s) > 0", func(w util.Writer) {
-								w.Appendf("return []byte(%s.Join(s,\",\")), nil", imports.Get(stringsPackage))
+								w.Appendf("return []byte(%s.Join(s, \",\")), nil", imports.Get(stringsPackage))
 							}, nil)
 					} else {
 						w.If("v, e := "+encodeMap+"[*a]; e", func(w util.Writer) {
@@ -237,7 +237,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 											w.Appendf("*a |= %s(s)", typeName)
 										}).
 										Default(func(w util.Writer) {
-											w.Append(`return fmt.Errorf("unexpected JSON type: %T",v)`)
+											w.Append(`return fmt.Errorf("unexpected JSON type: %T", v)`)
 										})
 								})
 							})
@@ -246,7 +246,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 							w.Appendf("*a = %s(v)", typeName)
 						}).
 						Default(func(w util.Writer) {
-							w.Appendf(`return %s.Errorf("unexpected JSON type: %%T",v)`, imports.Get("fmt"))
+							w.Appendf(`return %s.Errorf("unexpected JSON type: %%T", v)`, imports.Get("fmt"))
 						})
 				}).
 				Append("return nil")
