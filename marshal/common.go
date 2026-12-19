@@ -60,7 +60,10 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 	decodeMap := util.VarName(typeName, "d_m")
 	encodeMap := util.VarName(typeName, "e_m")
 
-	util.NewWriter(pkg, typeName).
+	w := util.NewWriter(pkg, typeName)
+	imports := w.Imports()
+
+	w.
 		Validate(constants).
 		Var(func(w util.Writer) {
 			if util.Unmarshal {
@@ -95,7 +98,6 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 		FuncWhen(util.Json && util.Marshal, typeDef+"MarshalJSON", nil, byteErrorReturn, func(w util.Writer) {
 			if util.BitMap {
 				w.
-					Import("", jsonPackage).
 					Append("var s []string").
 					Block("for f := range a.AllSet()", "{", "}", func(w util.Writer) {
 						w.If("v, e := "+encodeMap+"[f]; e", func(w util.Writer) {
@@ -105,8 +107,8 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 					Block("switch len(s)", "{", "}", func(w util.Writer) {
 						w.
 							Append("case 0: return []byte(\"null\"), nil").
-							Append("case 1: return json.Marshal(&s[0])").
-							Append("default: return json.Marshal(s)")
+							Appendf("case 1: return %s.Marshal(&s[0])", imports.Get(jsonPackage)).
+							Appendf("default: return %s.Marshal(s)", imports.Get(jsonPackage))
 					})
 			} else {
 				w.If("v, e := "+encodeMap+"[*s]; e", func(w util.Writer) {
@@ -126,9 +128,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 								}, nil)
 							}).
 							If("len(s) > 0", func(w util.Writer) {
-								w.
-									Import("", stringsPackage).
-									Append("return []byte(strings.Join(s,\",\")), nil")
+								w.Appendf("return []byte(%s.Join(s,\",\")), nil", imports.Get(stringsPackage))
 							}, nil)
 					} else {
 						w.If("v, e := "+encodeMap+"[*s]; e", func(w util.Writer) {
@@ -141,7 +141,6 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 		FuncWhen(util.Yaml && util.Marshal, "(a "+typeName+") MarshalYAML", nil, interfaceErrorReturn, func(w util.Writer) {
 			if util.BitMap {
 				w.
-					Import("", yamlPackage).
 					Append("var s []string").
 					Block("for f := range a.AllSet()", "{", "}", func(w util.Writer) {
 						w.If("v, e := "+encodeMap+"[f]; e", func(w util.Writer) {
@@ -198,9 +197,8 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 						Block("case float64:", "", "", func(w util.Writer) {
 							w.Appendf("*a = %s(v)", typeName)
 						}).
-						Import("", "fmt").
 						Block("default:", "", "", func(w util.Writer) {
-							w.Append(`return fmt.Errorf("unexpected JSON type: %T",v)`)
+							w.Appendf(`return %s.Errorf("unexpected JSON type: %T",v)`, imports.Get("fmt"))
 						})
 				}).
 				Append("return nil")
@@ -208,12 +206,13 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 		FuncWhen(util.Text && util.Unmarshal, typeDef+"UnmarshalText", byteArgs, errorReturn, func(w util.Writer) {
 			if util.BitMap {
 				w.
-					Import("", stringsPackage).
-					Block("for _, s := range strings.Split(string(b),\"|\")", "{", "}", func(w util.Writer) {
-						w.If("f, e := "+decodeMap+"[s]; e", func(w util.Writer) {
-							w.Appendf("*a |= f")
-						}, nil)
-					})
+					Block(
+						fmt.Sprintf("for _, s := range %s.Split(string(b),\"|\")", imports.Get("strings")),
+						"{", "}", func(w util.Writer) {
+							w.If("f, e := "+decodeMap+"[s]; e", func(w util.Writer) {
+								w.Appendf("*a |= f")
+							}, nil)
+						})
 			} else {
 				w.If("f, e := "+decodeMap+"[s]; e", func(w util.Writer) {
 					w.Appendf("*a = f")
@@ -221,14 +220,17 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 			}
 			w.Append("return nil")
 		}).
-		FuncWhen(util.Yaml && util.Unmarshal, typeDef+"UnmarshalYAML", []string{"node *yaml.Node"}, errorReturn, func(w util.Writer) {
-			w.
-				Import("", yamlPackage).
-				If("f, e := "+decodeMap+"[node.Value]; e", func(w util.Writer) {
-					w.Appendf("*a = f")
-				}, nil).
-				Append("return nil")
-		})
+		FuncWhen(
+			util.Yaml && util.Unmarshal, typeDef+"UnmarshalYAML",
+			[]string{fmt.Sprintf("node *%s.Node", imports.Get(yamlPackage))},
+			errorReturn,
+			func(w util.Writer) {
+				w.
+					If("f, e := "+decodeMap+"[node.Value]; e", func(w util.Writer) {
+						w.Appendf("*a = f")
+					}, nil).
+					Append("return nil")
+			})
 
 	return nil
 }

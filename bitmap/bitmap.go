@@ -40,8 +40,10 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 	allBits := util.VarName(typeName, "b")
 	allBitsDef, validBitMask := compileBits(constants)
 
-	util.NewWriter(pkg, typeName).
-		Import("", "iter").
+	w := util.NewWriter(pkg, typeName)
+	imports := w.Imports()
+
+	w.
 		Validate(constants).
 		Comment("Is returns true if this %s has the required bits set.", typeName).
 		Func(
@@ -82,7 +84,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 			}).
 		Comment("AllSet returns an iterator of each %s bit which is set in this %s.", typeName, typeName).
 		Func(
-			typeDef+"AllSet", nil, fmt.Sprintf("iter.Seq[%s]", typeName),
+			typeDef+"AllSet", nil, fmt.Sprintf("%s.Seq[%s]", imports.Get("iter"), typeName),
 			func(w util.Writer) {
 				w.Block(
 					fmt.Sprintf("return func(yield func(%s) bool)", typeName),

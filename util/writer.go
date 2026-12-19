@@ -2,10 +2,8 @@ package util
 
 import (
 	"fmt"
-	"maps"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 )
 
@@ -46,11 +44,11 @@ func (p *writers) Write() error {
 }
 
 type Writer interface {
+	Imports() Imports
+
 	BlankLine() Writer
 
 	Comment(string, ...any) Writer
-
-	Import(alias, path string) Writer
 
 	Append(s string) Writer
 
@@ -96,9 +94,9 @@ type writer struct {
 	pkg      *Package
 	typeName string
 	filename string
-	lines    []string          // generated lines
-	imports  map[string]string // required imports
-	prefix   string            // prefix prepended to a line
+	lines    []string // generated lines
+	imports  Imports  // required imports
+	prefix   string   // prefix prepended to a line
 }
 
 func NewWriter(pkg *Package, typeName string) Writer {
@@ -110,7 +108,7 @@ func NewWriter(pkg *Package, typeName string) Writer {
 		pkg:      pkg,
 		typeName: typeName,
 		filename: filepath.Join(currentWriters.dir, GeneratedFileName(typeName)),
-		imports:  make(map[string]string),
+		imports:  NewImports(),
 	}
 
 	currentWriters.writers = append(currentWriters.writers, w)
@@ -130,11 +128,11 @@ func (w *writer) write() error {
 	}
 
 	// Insert any package imports
-	if len(w.imports) > 0 {
+	if !w.imports.IsEmpty() {
 		lines = append(lines, "import (")
-		for _, path := range slices.SortedStableFunc(maps.Keys(w.imports), strings.Compare) {
+		for alias, path := range w.imports.Imports() {
 			line := `"` + path + `"`
-			if alias := w.imports[path]; alias != "" {
+			if alias != "" {
 				line = alias + " " + line
 			}
 			lines = append(lines, "\t"+line)
@@ -146,6 +144,10 @@ func (w *writer) write() error {
 	lines = append(lines, w.lines...)
 
 	return os.WriteFile(w.filename, []byte(strings.Join(lines, "\n")), 0644)
+}
+
+func (w *writer) Imports() Imports {
+	return w.imports
 }
 
 func (w *writer) Append(s string) Writer {
@@ -184,18 +186,6 @@ func (w *writer) When(p bool, f BlockWriter) Writer {
 	if p {
 		f(w)
 	}
-	return w
-}
-
-func (w *writer) Import(alias, path string) Writer {
-	if oldAlias, exists := w.imports[path]; !exists {
-		w.imports[path] = alias
-	} else if alias != oldAlias {
-		// If the existing entry does not match then fail fatally
-		// as this is an implementation bug not the end user
-		panic(fmt.Errorf("import %q with alias %q failed as already defined with alias %q", path, alias, oldAlias))
-	}
-
 	return w
 }
 
