@@ -68,3 +68,15 @@ The generated function would have this signature:
 
     // generates this:
     func lookupMyType(key string) MyType {...}
+
+## Syntax
+
+This tool is usually executed by `go generate`, as `go-buildtool lookup` and the following flags defined:
+
+| flag           | action                                                | Required |
+|----------------|-------------------------------------------------------|----------|
+| --type         | Defines the Type to associate the lookup function to. | Yes      |
+| --lookup       | Define the function name to generate.                 | Optional |
+| --show-private | If set then include non-public constant values        | Optional |
+
+If `--lookup` is not provided then the function name will be LookupTYPE where TYPE is that in the `--type` flag.

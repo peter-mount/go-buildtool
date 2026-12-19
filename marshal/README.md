@@ -1,0 +1,19 @@
+# go-build marshal
+The [go-build](../README.md) marshal tool generates methods attached to a type which represents either a `constant` or a `bitmap`.
+
+It supports the following interfaces for specific file types:
+
+| flag   | file type  | --marshal     | -unmarshal      | package          |
+|--------|------------|---------------|-----------------|------------------|
+| --text | any        | TextMarshaler | TextUnmarshaler | encoding         |         
+| --json | json       | Marshaler     | Unmarshaler     | encoding/json    |
+| --yaml | yaml       | MarshalYAML   | Unmarshaler     | gopkg.in/yaml.v3 |
+Here, the --marshal and --unmarshal columns show the interfaces implemented.
+These interfaces are contained in the package listed in the package column.
+
+By default, this will generate both a marshal and an unmarshal method specific for each type.
+You can, however, request just one. e.g.
+* `--marshal` will generate only the marshal method.
+* `--unmarshal` will generate only the unmarshal method.
+* `--marshal --unmarshal` is the same as if neither were present, both methods are generated.
+
