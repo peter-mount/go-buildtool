@@ -7,10 +7,10 @@ import (
 	"testing"
 )
 
-func TestOption_MarshalText(t *testing.T) {
+func TestBitMap_MarshalText(t *testing.T) {
 	tests := []struct {
 		name    string
-		option  Option
+		option  TestBitMap
 		want    string
 		wantErr bool
 	}{
@@ -40,10 +40,10 @@ func TestOption_MarshalText(t *testing.T) {
 	}
 }
 
-func TestOption_MarshalJSON(t *testing.T) {
+func TestBitMap_MarshalJSON(t *testing.T) {
 	tests := []struct {
 		name    string
-		option  Option
+		option  TestBitMap
 		want    string
 		wantErr bool
 	}{
@@ -59,12 +59,12 @@ func TestOption_MarshalJSON(t *testing.T) {
 		},
 		{
 			name:   "Invalid",
-			option: Option(0),
+			option: TestBitMap(0),
 			want:   `{"myOption":null}`,
 		},
 	}
 	type obj struct {
-		MyOption Option `json:"myOption"`
+		MyOption TestBitMap `json:"myOption"`
 	}
 
 	for _, tt := range tests {
@@ -85,10 +85,10 @@ func TestOption_MarshalJSON(t *testing.T) {
 	}
 }
 
-func TestOption_MarshalYAML(t *testing.T) {
+func TestBitMap_MarshalYAML(t *testing.T) {
 	tests := []struct {
 		name    string
-		option  Option
+		option  TestBitMap
 		want    string
 		wantErr bool
 	}{
@@ -106,12 +106,12 @@ func TestOption_MarshalYAML(t *testing.T) {
 		},
 		{
 			name:   "Invalid",
-			option: Option(0),
+			option: TestBitMap(0),
 			want:   "myOption: null\n",
 		},
 	}
 	type obj struct {
-		MyOption Option `yaml:"myOption"`
+		MyOption TestBitMap `yaml:"myOption"`
 	}
 
 	for _, tt := range tests {
@@ -132,14 +132,14 @@ func TestOption_MarshalYAML(t *testing.T) {
 	}
 }
 
-func TestOption_UnmarshalJSON(t *testing.T) {
+func TestBitMap_UnmarshalJSON(t *testing.T) {
 	type obj struct {
-		MyOption *Option `json:"myOption"`
+		MyOption *TestBitMap `json:"myOption"`
 	}
 	tests := []struct {
 		name    string
 		src     string
-		want    Option
+		want    TestBitMap
 		wantErr bool
 	}{
 		{
@@ -167,11 +167,11 @@ func TestOption_UnmarshalJSON(t *testing.T) {
 	}
 }
 
-func TestOption_UnmarshalText(t *testing.T) {
+func TestBitMap_UnmarshalText(t *testing.T) {
 	tests := []struct {
 		name    string
 		src     string
-		want    Option
+		want    TestBitMap
 		wantErr bool
 	}{
 		{
@@ -187,7 +187,7 @@ func TestOption_UnmarshalText(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var opt Option
+			var opt TestBitMap
 			got := &opt
 
 			if err := got.UnmarshalText([]byte(tt.src)); (err != nil) != tt.wantErr {
@@ -201,13 +201,13 @@ func TestOption_UnmarshalText(t *testing.T) {
 	}
 }
 
-func TestOption_UnmarshalYAML(t *testing.T) {
+func TestBitMap_UnmarshalYAML(t *testing.T) {
 	type args struct {
 		node *yaml.Node
 	}
 	tests := []struct {
 		name    string
-		a       Option
+		a       TestBitMap
 		args    args
 		wantErr bool
 	}{

@@ -1,16 +1,16 @@
 package examples
 
-// Option provides a bit-mask representing the options for the TeX builder.
+// TestBitMap provides a bit-mask representing the options for the TeX builder.
 //
-//go:generate stringer -type=Option
-//go:generate go-buildtool lookup --type=Option
-//go:generate go-buildtool bitmap --type=Option
-//go:generate go-buildtool marshal --type=Option --text --yaml --json --xml --xml-attr --bitmap
-type Option uint8
+//go:generate stringer -type=TestBitMap
+//go:generate go-buildtool lookup --type=TestBitMap
+//go:generate go-buildtool bitmap --type=TestBitMap
+//go:generate go-buildtool marshal --type=TestBitMap --text --yaml --json --xml --xml-attr --bitmap
+type TestBitMap uint8
 
 const (
 	// DisableTexSafe will cause TexSafeFormat to act like Text
-	DisableTexSafe Option = 1 << iota
+	DisableTexSafe TestBitMap = 1 << iota
 
 	// IncludeTimestamp will cause the builder to include a comment at the start with the
 	// Timestamp of when the content was generated.
