@@ -8,8 +8,7 @@ import (
 
 func _() {
 	// Verify the contant values have not changed.
-	// If the compiler issues an "invalid array index" then you need to rerun the "go-buildtool bitmap" command
-	// to regenerate this code
+	// If the compiler issues an "invalid array index" then you need to rerun the "go-buildtool bitmap" command to regenerate this code.
 	var x [1]struct{}
 	_ = x[TypeFlag-1]
 	_ = x[LookupFlag-2]
@@ -25,9 +24,6 @@ func _() {
 	_ = x[MarshalFlag-2048]
 	_ = x[UnmarshalFlag-4096]
 	_ = x[BitMapFlag-8192]
-}
-
-func (a Flag) _is_bitmap_type_() {
 }
 
 // Is returns true if this Flag has the required bits set.
@@ -61,10 +57,10 @@ func (a Flag) IsValid() bool {
 	return a.Mask(Flag(16383)) == a
 }
 
-// AllSet returns an iterator of each %s which is set in this %s.
+// AllSet returns an iterator of each Flag bit which is set in this Flag.
 func (a Flag) AllSet() iter.Seq[Flag] {
 	return func(yield func(Flag) bool) {
-		for _, i := range _Flag_goBuildTool_allBits {
+		for _, i := range _Flag_gobuildtool_bitmap_b {
 			if a.Is(i) && !yield(i) {
 				return
 			}
@@ -73,5 +69,6 @@ func (a Flag) AllSet() iter.Seq[Flag] {
 }
 
 var (
-	_Flag_goBuildTool_allBits = [...]Flag{1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192}
+	// The bits which have a public constant defined
+	_Flag_gobuildtool_bitmap_b = [...]Flag{1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192}
 )
