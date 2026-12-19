@@ -117,6 +117,17 @@ func (a *TestSequential) UnmarshalText(b []byte) error {
 	return nil
 }
 
+func (a *TestSequential) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
+	var s string
+	if err := d.DecodeElement(&s, &start); err != nil {
+		return err
+	}
+	if f, e := _TestSequential_gobuildtool_marshal_d_m[s]; e {
+		*a = f
+	}
+	return nil
+}
+
 func (a *TestSequential) UnmarshalYAML(n *yaml.Node) error {
 	if n.Kind == yaml.ScalarNode {
 		if f, e := _TestSequential_gobuildtool_marshal_d_m[n.Value]; e {

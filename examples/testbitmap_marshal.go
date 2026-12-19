@@ -156,6 +156,17 @@ func (a *TestBitMap) UnmarshalText(b []byte) error {
 	return nil
 }
 
+func (a *TestBitMap) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
+	var s string
+	if err := d.DecodeElement(&s, &start); err != nil {
+		return err
+	}
+	if f, e := _TestBitMap_gobuildtool_marshal_d_m[s]; e {
+		*a |= f
+	}
+	return nil
+}
+
 func (a *TestBitMap) UnmarshalYAML(n *yaml.Node) error {
 	*a = TestBitMap(0)
 	return a._gobuildtool_marshal_yaml_um(n)

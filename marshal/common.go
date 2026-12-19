@@ -259,6 +259,34 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 			w.Append("return nil")
 		}).
 		FuncWhen(
+			util.XmlElement && util.Unmarshal,
+			typeDef+"UnmarshalXML",
+			[]string{
+				fmt.Sprintf("d *%s.Decoder", imports.Get(xmlPackage)),
+				fmt.Sprintf("start %s.StartElement", imports.Get(xmlPackage)),
+			},
+			errorReturn,
+			func(w util.Writer) {
+				w.
+					Append("var s string").
+					If("err := d.DecodeElement(&s, &start); err != nil",
+						func(w util.Writer) {
+							w.Append("return err")
+						}, nil).
+					RemoveLastBlank().
+					If("f, e := "+decodeMap+"[s]; e", func(w util.Writer) {
+						if util.BitMap {
+							w.Appendf("*a |= f")
+						} else {
+							w.Appendf("*a = f")
+						}
+					}, nil).
+					RemoveLastBlank().
+					Append("return nil")
+			}).
+		// YAML in normal mode just looks up the value.
+		// When in BitMap mode, this clears the value then calls the helper on this node.
+		FuncWhen(
 			util.Yaml && util.Unmarshal,
 			typeDef+"UnmarshalYAML",
 			[]string{fmt.Sprintf("n *%s.Node", imports.Get(yamlPackage))},
@@ -280,6 +308,9 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 						Append("return nil")
 				}
 			}).
+		// YAML helper for BitMode only
+		// if a scalar and a valid value then or the value to the result.
+		// if a sequence then recurse into each child so we collect every possible result
 		FuncWhen(
 			util.Yaml && util.Unmarshal && util.BitMap,
 			typeDef+yamlUnmarshal,
@@ -292,24 +323,18 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 						w.If("f, e := "+decodeMap+"[n.Value]; e", func(w util.Writer) {
 							w.Appendf("*a |= f")
 						}, nil)
-					})
-
-				if util.BitMap {
-					w.
-						RemoveLastBlank().
-						Appendf("} else if k == %s.SequenceNode {", imports.Get(yamlPackage)).
-						Indent(func(w util.Writer) {
-							w.Block("for _, c := range n.Content", "{", "}", func(w util.Writer) {
-								w.If(
-									fmt.Sprintf("err := a.%s(c); err != nil", yamlUnmarshal),
-									func(w util.Writer) {
-										w.Appendf("return err")
-									}, nil)
-							})
+					}).
+					RemoveLastBlank().
+					Appendf("} else if k == %s.SequenceNode {", imports.Get(yamlPackage)).
+					Indent(func(w util.Writer) {
+						w.Block("for _, c := range n.Content", "{", "}", func(w util.Writer) {
+							w.If(
+								fmt.Sprintf("err := a.%s(c); err != nil", yamlUnmarshal),
+								func(w util.Writer) {
+									w.Appendf("return err")
+								}, nil)
 						})
-				}
-
-				w.
+					}).
 					RemoveLastBlank().
 					Append("}"). // close if block
 					BlankLine().
