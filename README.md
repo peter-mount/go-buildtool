@@ -3,7 +3,15 @@
 go-buildtool provides a set of tools useful during the development of applications using go,
 usually via the `go generate` command. 
 
+
 ## Code generation tools
+The code generation tools are designed to run with `go generate`. For example, by annotating a type
+
+    //go:generate go-buildtool toolName --type MyBitMap [toolParameters...]
+    type MyBitMap uint8
+
+This would then run the tool called *toolName* against a specific type.
+
 The following subcommands generate code against a type which implements either a 'constant' or a 'bitmap' type.
 
 ### Constant types
@@ -28,6 +36,9 @@ The tools available for these types are:
 * [go-build marshal](marshal/README.md) generate methods for marshalling and unmarshalling a type with json, xml or yaml.
 
 ## Common issues
+
+### Methods not being generated as expected
+This is covered in full in [Pitfalls](PITFALLS.md).
 
 ### Errors during compiling
 Most of these are down to changing the constants of the type and not regenerating the code.

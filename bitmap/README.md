@@ -157,3 +157,12 @@ You can get those methods to use all bits which have a constant defined, but usi
 When that flag is set, then `IsValid()` and `AllSet()` will use bits which have package private constants defined.
 
 However, any bits without a constant defined, will still be ignored.
+
+## Syntax
+
+This tool is usually executed by `go generate`, as `go-buildtool bitmap` and the following flags defined:
+
+| flag           | action                                         | Required |
+|----------------|------------------------------------------------|----------|
+| --type         | Defines the Type to associate the methods with | Yes      |
+| --show-private | If set then include non-public constant values | Optional |

@@ -56,7 +56,6 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 
 	typeDef := "(a *" + typeName + ") "
 
-	// Lookup function
 	decodeMap := util.VarName(typeName, "d_m")
 	encodeMap := util.VarName(typeName, "e_m")
 

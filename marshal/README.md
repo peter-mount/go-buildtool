@@ -17,3 +17,16 @@ You can, however, request just one. e.g.
 * `--unmarshal` will generate only the unmarshal method.
 * `--marshal --unmarshal` is the same as if neither were present, both methods are generated.
 
+## Syntax
+
+This tool is usually executed by `go generate`, as `go-buildtool marshal` and the following flags defined in addition to those already mentioned.
+
+| flag           | action                                         | Required |
+|----------------|------------------------------------------------|----------|
+| --type         | Defines the Type to associate the methods with | Yes      |
+| --show-private | If set then include non-public constant values | Optional |
+
+For example, to support both yaml and json files you would use:
+
+    //go:generate go-buildtool marshal --type=TestSequential --yaml --json
+    type TestSequential uint8
