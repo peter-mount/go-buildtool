@@ -26,70 +26,111 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 
 	typeDef := "(a *" + typeName + ") "
 
-	decodeMap := util.NewVariable()
-	encodeMap := util.NewVariable()
+	w := util.GetWriter(pkg)
+	imports := w.Imports()
 
-	// common unmarshal method of a string to type
-	textUnmarshal := util.NewMethod()
+	decodeMap := w.Var(func(n util.Name, w util.Writer) {
+		w.KeyValueSet(
+			fmt.Sprintf("%s = map[string]%s", n, typeName),
+			"%q", "%d",
+			func(kv util.KeyValues) {
+				for _, c := range constants {
+					if c.IsPublic() || util.ShowPrivate {
+						kv.Add(c.Name, c.Value)
+					}
+				}
+			})
+	})
+
+	encodeMap := w.Var(func(n util.Name, w util.Writer) {
+		w.KeyValueSet(
+			fmt.Sprintf("%s = map[%s]string", n, typeName),
+			"%d", "%q",
+			func(kv util.KeyValues) {
+				for _, c := range constants {
+					if c.IsPublic() || util.ShowPrivate {
+						kv.Add(c.Value, c.Name)
+					}
+				}
+			})
+	})
 
 	// variable when in bitmap mode for the "|" when
 	//separator := util.NewVariable()
 
-	// private method name, if Yaml && BitMap
-	yamlUnmarshal := util.NewMethod()
+	// common unmarshal method of a string to type
+	textUnmarshal := w.GenFunc(func(n util.Name, w util.Writer) {
+		w.Func(
+			typeDef+n.String(),
+			[]string{"b string"},
+			errorReturn,
+			func(w util.Writer) {
+				if util.BitMap {
+					w.
+						Block(
+							fmt.Sprintf("for _, s := range %s.Split(b,\"|\")", imports.Get("strings")),
+							"{", "}", func(w util.Writer) {
+								w.If("f, e := "+decodeMap.String()+"[s]; e", func(w util.Writer) {
+									w.Appendf("*a |= f")
+								}, nil)
+							})
+				} else {
+					w.If("f, e := "+decodeMap.String()+"[b]; e", func(w util.Writer) {
+						w.Appendf("*a = f")
+					}, nil)
+				}
+				w.
+					RemoveLastBlank().
+					Append("return nil")
+			})
+	})
+
+	// YAML helper for BitMode only
+	// if a scalar and a valid value then or the value to the result.
+	// if a sequence then recurse into each child, so we collect every possible result
+	yamlUnmarshal := w.GenFunc(func(n util.Name, w util.Writer) {
+		w.Func(
+			typeDef+n.String(),
+			[]string{fmt.Sprintf("n *%s.Node", imports.Get(yamlPackage))},
+			errorReturn,
+			func(w util.Writer) {
+				w.
+					Appendf("if k := n.Kind; k == %s.ScalarNode {", imports.Get(yamlPackage)).
+					Indent(func(w util.Writer) {
+						w.If("f, e := "+decodeMap.String()+"[n.Value]; e", func(w util.Writer) {
+							w.Appendf("*a |= f")
+						}, nil)
+					}).
+					RemoveLastBlank().
+					Appendf("} else if k == %s.SequenceNode {", imports.Get(yamlPackage)).
+					Indent(func(w util.Writer) {
+						w.Block("for _, c := range n.Content", "{", "}", func(w util.Writer) {
+							w.If(
+								fmt.Sprintf("err := a.%s(c); err != nil", n),
+								func(w util.Writer) {
+									w.Appendf("return err")
+								}, nil)
+						})
+					}).
+					RemoveLastBlank().
+					Append("}"). // close if block
+					Append("return nil")
+			})
+	})
 
 	// error for unsupported xml modes
-	xmlElementUnsupportedError := util.NewVariable()
-	xmlAttributeUnsupportedError := util.NewVariable()
+	xmlElementUnsupportedError := w.Var(func(n util.Name, w util.Writer) {
+		w.Appendf("%s= %s.New(\"elements not supported for %s\")", n, imports.Get(errorsPackage), typeName)
+	})
+	xmlAttributeUnsupportedError := w.Var(func(n util.Name, w util.Writer) {
+		w.Appendf("%s= %s.New(\"xml attributes not supported for %s\")", n, imports.Get(errorsPackage), typeName)
+	})
 
 	// we need to implement XML methods for any of these three states
 	useXml := util.Xml || util.XmlElement || util.XmlAttr
 
-	w := util.GetWriter(pkg)
-	imports := w.Imports()
-
 	w.
 		Validate(constants).
-		Var(decodeMap,
-			func(w util.Writer) {
-				w.KeyValueSet(
-					fmt.Sprintf("%s = map[string]%s", decodeMap, typeName),
-					"%q", "%d",
-					func(kv util.KeyValues) {
-						for _, c := range constants {
-							if c.IsPublic() || util.ShowPrivate {
-								kv.Add(c.Name, c.Value)
-							}
-						}
-					})
-			}).
-		Var(encodeMap,
-			func(w util.Writer) {
-				w.KeyValueSet(
-					fmt.Sprintf("%s = map[%s]string", encodeMap, typeName),
-					"%d", "%q",
-					func(kv util.KeyValues) {
-						for _, c := range constants {
-							if c.IsPublic() || util.ShowPrivate {
-								kv.Add(c.Value, c.Name)
-							}
-						}
-					})
-			}).
-		Var(xmlElementUnsupportedError,
-			func(w util.Writer) {
-				w.Appendf("%s= %s.New(\"elements not supported for %s\")",
-					xmlElementUnsupportedError,
-					imports.Get(errorsPackage), typeName)
-
-			}).
-		Var(xmlAttributeUnsupportedError,
-			func(w util.Writer) {
-				w.Appendf("%s= %s.New(\"xml attributes not supported for %s\")",
-					xmlAttributeUnsupportedError,
-					imports.Get(errorsPackage), typeName)
-
-			}).
 		//
 		// Marshal methods
 		//
@@ -236,33 +277,6 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 		//
 		// Unmarshal methods
 		//
-		// Common method to unmarshal a string to type where the string contains multiple constants separated by
-		// a separator.
-		GenFunc(textUnmarshal, func(w util.Writer) {
-			w.Func(
-				typeDef+textUnmarshal.String(),
-				[]string{"b string"},
-				errorReturn,
-				func(w util.Writer) {
-					if util.BitMap {
-						w.
-							Block(
-								fmt.Sprintf("for _, s := range %s.Split(b,\"|\")", imports.Get("strings")),
-								"{", "}", func(w util.Writer) {
-									w.If("f, e := "+decodeMap.String()+"[s]; e", func(w util.Writer) {
-										w.Appendf("*a |= f")
-									}, nil)
-								})
-					} else {
-						w.If("f, e := "+decodeMap.String()+"[b]; e", func(w util.Writer) {
-							w.Appendf("*a = f")
-						}, nil)
-					}
-					w.
-						RemoveLastBlank().
-						Append("return nil")
-				})
-		}).
 		//
 		// JSON
 		//
@@ -401,39 +415,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 						RemoveLastBlank().
 						Append("return nil")
 				}
-			}).
-		// YAML helper for BitMode only
-		// if a scalar and a valid value then or the value to the result.
-		// if a sequence then recurse into each child, so we collect every possible result
-		GenFunc(yamlUnmarshal, func(w util.Writer) {
-			w.Func(
-				typeDef+yamlUnmarshal.String(),
-				[]string{fmt.Sprintf("n *%s.Node", imports.Get(yamlPackage))},
-				errorReturn,
-				func(w util.Writer) {
-					w.
-						Appendf("if k := n.Kind; k == %s.ScalarNode {", imports.Get(yamlPackage)).
-						Indent(func(w util.Writer) {
-							w.If("f, e := "+decodeMap.String()+"[n.Value]; e", func(w util.Writer) {
-								w.Appendf("*a |= f")
-							}, nil)
-						}).
-						RemoveLastBlank().
-						Appendf("} else if k == %s.SequenceNode {", imports.Get(yamlPackage)).
-						Indent(func(w util.Writer) {
-							w.Block("for _, c := range n.Content", "{", "}", func(w util.Writer) {
-								w.If(
-									fmt.Sprintf("err := a.%s(c); err != nil", yamlUnmarshal),
-									func(w util.Writer) {
-										w.Appendf("return err")
-									}, nil)
-							})
-						}).
-						RemoveLastBlank().
-						Append("}"). // close if block
-						Append("return nil")
-				})
-		})
+			})
 
 	return nil
 }

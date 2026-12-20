@@ -25,7 +25,7 @@ func _() {
 	_ = x[MarshalFlag-4096]
 	_ = x[UnmarshalFlag-8192]
 	_ = x[BitMapFlag-16384]
-	_ = x[_Flag_gobuildtool_bitmap_1-32767]
+	_ = x[_Flag_3izpxkc25k60d_1-32767]
 }
 
 // Is returns true if this Flag has the required bits set.
@@ -56,13 +56,13 @@ func (a Flag) Set(b Flag) Flag {
 
 // IsValid returns true if this Flag has a valid value.
 func (a Flag) IsValid() bool {
-	return a.Mask(_Flag_gobuildtool_bitmap_1) == a
+	return a.Mask(_Flag_3izpxkc25k60d_1) == a
 }
 
 // AllSet returns an iterator of each Flag bit which is set in this Flag.
 func (a Flag) AllSet() iter.Seq[Flag] {
 	return func(yield func(Flag) bool) {
-		for _, i := range _Flag_gobuildtool_bitmap_2 {
+		for _, i := range _Flag_3izpxkc25k60d_2 {
 			if a.Is(i) && !yield(i) {
 				return
 			}
@@ -72,10 +72,10 @@ func (a Flag) AllSet() iter.Seq[Flag] {
 
 const (
 	// Bit mask of all bits which have a public constant defined
-	_Flag_gobuildtool_bitmap_1 = Flag(32767)
+	_Flag_3izpxkc25k60d_1 = Flag(32767)
 )
 
 var (
 	// The bits which have a public constant defined
-	_Flag_gobuildtool_bitmap_2 = [...]Flag{1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384}
+	_Flag_3izpxkc25k60d_2 = [...]Flag{1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384}
 )

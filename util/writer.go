@@ -60,15 +60,18 @@ type Writer interface {
 
 	FuncWhen(p bool, name string, args []string, ret string, f BlockWriter) Writer
 
-	// Const declares a BlockWriter to call when generating constants if Name is referenced somewhere
-	Const(Name, BlockWriter) Writer
+	// Const declares a NameWriter to call when generating constants if Name is referenced somewhere
+	Const(NameWriter) Name
 
-	// Var declares a BlockWriter to call when generating variables if Name is referenced somewhere
-	Var(Name, BlockWriter) Writer
+	// Var declares a NameWriter to call when generating variables if Name is referenced somewhere
+	Var(NameWriter) Name
 
-	// GenFunc declares a BlockWriter to call if Name is referenced somewhere.
+	// GenFunc declares a NameWriter to call if Name is referenced somewhere.
 	// This is specifically used for functions to generate only when they are used.
-	GenFunc(Name, BlockWriter) Writer
+	GenFunc(NameWriter) Name
+
+	// GenMethod is similar to GenFunc except that the target is a method attached to a type
+	GenMethod(NameWriter) Name
 
 	Block(name, open, close string, f BlockWriter) Writer
 
@@ -191,16 +194,16 @@ func (w *writer) write() error {
 }
 
 func (w *writer) genFunc() {
-	for bw := range w.functions.ReferencedHandlers() {
-		bw(w)
+	for n, f := range w.functions.ReferencedHandlers() {
+		f(n, w)
 	}
 }
 
 func (w *writer) genVars(varType string, set NameSet) {
 	if set.HasReferences() {
 		w.Block(varType, "(", ")", func(w Writer) {
-			for bw := range set.ReferencedHandlers() {
-				bw(w)
+			for n, f := range set.ReferencedHandlers() {
+				f(n, w)
 			}
 		})
 	}
@@ -277,19 +280,25 @@ func (w *writer) Func(name string, args []string, ret string, f BlockWriter) Wri
 	return w.Block(strings.Join(s, ""), "{", "}", f)
 }
 
-func (w *writer) Const(n Name, f BlockWriter) Writer {
-	w.constants.Add(n, f)
-	return w
+func (w *writer) Const(f NameWriter) Name {
+	return w.addName(w.constants, NewVariable(), f)
 }
 
-func (w *writer) Var(n Name, f BlockWriter) Writer {
-	w.variables.Add(n, f)
-	return w
+func (w *writer) Var(f NameWriter) Name {
+	return w.addName(w.variables, NewVariable(), f)
 }
 
-func (w *writer) GenFunc(n Name, f BlockWriter) Writer {
-	w.functions.Add(n, f)
-	return w
+func (w *writer) GenFunc(f NameWriter) Name {
+	return w.addName(w.functions, NewVariable(), f)
+}
+
+func (w *writer) GenMethod(f NameWriter) Name {
+	return w.addName(w.functions, NewMethod(), f)
+}
+
+func (w *writer) addName(s NameSet, n Name, f NameWriter) Name {
+	s.Add(n, f)
+	return n
 }
 
 func (w *writer) BlockWhen(p bool, name, open, close string, f BlockWriter) Writer {

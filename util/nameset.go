@@ -45,28 +45,30 @@ func (v *name) IsReferenced() bool {
 
 type NameSet interface {
 	// Add a Name and a NameHandler to the set
-	Add(Name, BlockWriter)
+	Add(Name, NameWriter)
 
 	// ReferencedNames returns an iterator of Names which have been referenced
 	ReferencedNames() iter.Seq[Name]
 
 	// ReferencedHandlers returns an iterator of BlockWriter's where the associated Name has been referenced
-	ReferencedHandlers() iter.Seq[BlockWriter]
+	ReferencedHandlers() iter.Seq2[Name, NameWriter]
 
 	// HasReferences returns true if any name in the set is referenced
 	HasReferences() bool
 }
 
+type NameWriter func(n Name, w Writer)
+
 func NewNameSet() NameSet {
-	return &nameSet{m: make(map[Name]BlockWriter)}
+	return &nameSet{m: make(map[Name]NameWriter)}
 }
 
 type nameSet struct {
-	m map[Name]BlockWriter // Map of Name to NameHandler
-	l []Name               // List of Name in order added, e.g. created
+	m map[Name]NameWriter // Map of Name to NameHandler
+	l []Name              // List of Name in order added, e.g. created
 }
 
-func (s *nameSet) Add(n Name, h BlockWriter) {
+func (s *nameSet) Add(n Name, h NameWriter) {
 	// Append only if we don't have it
 	if _, exists := s.m[n]; exists {
 		panic(errors.New("somehow calling Add twice for same name"))
@@ -94,10 +96,11 @@ func (s *nameSet) ReferencedNames() iter.Seq[Name] {
 	}
 }
 
-func (s *nameSet) ReferencedHandlers() iter.Seq[BlockWriter] {
-	return func(yield func(BlockWriter) bool) {
+func (s *nameSet) ReferencedHandlers() iter.Seq2[Name, NameWriter] {
+	return func(yield func(Name, NameWriter) bool) {
+		// Use ReferencedNames() so we iterate in the order they were added and not that of the map
 		for n := range s.ReferencedNames() {
-			if h := s.m[n]; h != nil && !yield(h) {
+			if h := s.m[n]; h != nil && !yield(n, h) {
 				return
 			}
 		}

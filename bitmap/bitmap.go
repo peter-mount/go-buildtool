@@ -13,27 +13,23 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 	typeDef := fmt.Sprintf("(a %s) ", typeName)
 	bArgs := []string{"b " + typeName}
 
-	allBits := util.NewVariable()
-	validBitMask := util.NewVariable()
-	allBitsDef, validBitMaskDef := compileBits(constants)
-
 	w := util.GetWriter(pkg)
 	imports := w.Imports()
 
+	allBitsDef, validBitMaskDef := compileBits(constants)
+	allBits := w.Var(func(n util.Name, w util.Writer) {
+		w.
+			Comment("The bits which have a public constant defined").
+			Appendf("%s = [...]%s{%s}", n, typeName, allBitsDef)
+	})
+	validBitMask := w.Const(func(n util.Name, w util.Writer) {
+		w.
+			Comment("Bit mask of all bits which have a public constant defined").
+			Appendf("%s = %s(%d)", n, typeName, validBitMaskDef)
+	})
+
 	w.
 		Validate(constants).
-		Var(allBits,
-			func(w util.Writer) {
-				w.
-					Comment("The bits which have a public constant defined").
-					Appendf("%s = [...]%s{%s}", allBits, typeName, allBitsDef)
-			}).
-		Const(validBitMask,
-			func(w util.Writer) {
-				w.
-					Comment("Bit mask of all bits which have a public constant defined").
-					Appendf("%s = %s(%d)", validBitMask, typeName, validBitMaskDef)
-			}).
 		Comment("Is returns true if this %s has the required bits set.", typeName).
 		Func(
 			typeDef+"Is", bArgs, "bool",
