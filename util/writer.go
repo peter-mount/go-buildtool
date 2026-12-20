@@ -2,21 +2,13 @@ package util
 
 import (
 	"fmt"
+	"github.com/spf13/cobra"
+	"go/format"
 	"iter"
 	"os"
 	"path/filepath"
 	"strings"
 )
-
-var (
-	currentWriters *writers
-)
-
-type Writers interface {
-	Write() error
-
-	block()
-}
 
 type writers struct {
 	dir     string
@@ -25,13 +17,9 @@ type writers struct {
 
 func (p *writers) block() {}
 
-func NewWriters(dir string) Writers {
-	if currentWriters == nil {
-		currentWriters = &writers{dir: dir}
-	} else {
-		currentWriters.dir = dir
-	}
-	return currentWriters
+// WriteFiles is a Task which writes all generated files
+func WriteFiles(_ *cobra.Command, _ []string) error {
+	return currentWriters.Write()
 }
 
 func (p *writers) Write() error {
@@ -151,7 +139,17 @@ func (w *writer) write() error {
 	// Now append the actual code
 	lines = append(lines, w.lines...)
 
-	return os.WriteFile(w.filename, []byte(strings.Join(lines, "\n")), 0644)
+	// Now format the source before writing it.
+	//
+	// This should keep the differences between generated code and go fmt to a minimum, so we don't get excessive
+	// commits into source control due to any differences between the two.
+	//
+	// Note comment in docs about using the command rather than this way, well this
+	b, err := format.Source([]byte(strings.Join(lines, "\n")))
+	if err == nil {
+		err = os.WriteFile(w.filename, b, 0644)
+	}
+	return err
 }
 
 func (w *writer) Imports() Imports {
