@@ -2,9 +2,11 @@ package util
 
 import (
 	"fmt"
+	"github.com/spf13/cobra"
 	"go/ast"
 	"go/types"
 	"golang.org/x/tools/go/packages"
+	"slices"
 	"strings"
 )
 
@@ -14,7 +16,11 @@ type Package struct {
 	Files []*File
 }
 
-func LoadPackages(pattern string) ([]*Package, error) {
+var (
+	pkgs []*Package // The loaded packages
+)
+
+func LoadPackages(_ *cobra.Command, patterns []string) error {
 	cfg := &packages.Config{
 		Mode:       packages.NeedName | packages.NeedTypes | packages.NeedTypesInfo | packages.NeedSyntax | packages.NeedFiles,
 		Tests:      IncludeTests,
@@ -24,16 +30,16 @@ func LoadPackages(pattern string) ([]*Package, error) {
 		//},
 	}
 
-	pkgs, err := packages.Load(cfg, pattern)
+	loadedPackages, err := packages.Load(cfg, pattern)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if len(pkgs) == 0 {
-		return nil, fmt.Errorf("no packages matching %s", pattern)
+	if len(loadedPackages) == 0 {
+		return fmt.Errorf("no packages matching %s", pattern)
 	}
 
-	out := make([]*Package, len(pkgs))
-	for i, pkg := range pkgs {
+	pkgs = make([]*Package, len(loadedPackages))
+	for i, pkg := range loadedPackages {
 		p := &Package{
 			Name:  pkg.Name,
 			Defs:  pkg.TypesInfo.Defs,
@@ -47,38 +53,47 @@ func LoadPackages(pattern string) ([]*Package, error) {
 			}
 		}
 
-		out[i] = p
+		pkgs[i] = p
 	}
-	return out, nil
+
+	return nil
 }
 
-// ForEachType will call a function for each type found in a slice of packages.
-// This will return either an error or a slice of types not found in any of the packages.
-func ForEachType(pkgs []*Package, types []string, f func(*Package, string, []Constant) error) ([]string, error) {
-	var err error
-	for _, pkg := range pkgs {
-		types, err = pkg.ForEachType(types, f)
-		if err != nil {
-			return nil, err
-		}
-	}
-	return types, nil
-}
+// TypeHandler is called by the Task returned by ForEachType to scan a package for any types
+type TypeHandler func(*Package, string, []Constant) error
 
-// ForEachType will call a function for each type found in a package.
-// This will return either an error or a slice of types not found in this package.
-func (p *Package) ForEachType(types []string, f func(*Package, string, []Constant) error) ([]string, error) {
-	var remaining []string
-	for _, typeName := range types {
-		if constants := p.Constants(typeName); len(constants) > 0 {
-			if err := f(p, typeName, constants); err != nil {
-				return nil, err
+// ForEachType will call a handler once per package, looking for the types specified by --type=
+// It will fail if a type is not found in any package.
+func ForEachType(handler TypeHandler) Task {
+	return func(cmd *cobra.Command, args []string) error {
+		// use a Clone, so we do not affect the backing slice for the --type flag
+		typeNames := slices.Clone(TypeNames)
+
+		for _, pkg := range pkgs {
+			// remaining will hold the type's not found in this package
+			var remaining []string
+
+			for _, typeName := range typeNames {
+				if constants := pkg.Constants(typeName); len(constants) > 0 {
+					// Handle the found type and remove from the list
+					if err := handler(pkg, typeName, constants); err != nil {
+						return err
+					}
+				} else {
+					// not found so place in remaining queue
+					remaining = append(remaining, typeName)
+				}
 			}
-		} else {
 
-			fmt.Printf("Not found %q in %q\n", typeName, p.Name)
-			remaining = append(remaining, typeName)
+			// reset typeNames, removing the found type
+			typeNames = remaining
 		}
+
+		// We fail big time if we have a type selected which was not found anywhere
+		if len(typeNames) > 0 {
+			Fatal("did not find the following types: %s", strings.Join(typeNames, ", "))
+		}
+
+		return nil
 	}
-	return remaining, nil
 }
