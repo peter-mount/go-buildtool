@@ -60,9 +60,15 @@ type Writer interface {
 
 	FuncWhen(p bool, name string, args []string, ret string, f BlockWriter) Writer
 
+	// Const declares a BlockWriter to call when generating constants if Name is referenced somewhere
 	Const(Name, BlockWriter) Writer
 
+	// Var declares a BlockWriter to call when generating variables if Name is referenced somewhere
 	Var(Name, BlockWriter) Writer
+
+	// GenFunc declares a BlockWriter to call if Name is referenced somewhere.
+	// This is specifically used for functions to generate only when they are used.
+	GenFunc(Name, BlockWriter) Writer
 
 	Block(name, open, close string, f BlockWriter) Writer
 
@@ -96,6 +102,7 @@ type writer struct {
 	imports   Imports  // required imports
 	constants NameSet  // Constants to generate
 	variables NameSet  // Variables to generate
+	functions NameSet  // Generated functions which are internal
 	prefix    string   // prefix prepended to a line
 }
 
@@ -115,6 +122,7 @@ func GetWriter(pkg *Package) Writer {
 		imports:   NewImports(),
 		constants: NewNameSet(),
 		variables: NewNameSet(),
+		functions: NewNameSet(),
 	}
 
 	// Add to the final write queue
@@ -149,6 +157,7 @@ func (w *writer) write() error {
 	}
 
 	// Now generate any constants and variables
+	w.genFunc()
 	w.genVars("const", w.constants)
 	w.genVars("var", w.variables)
 
@@ -179,6 +188,12 @@ func (w *writer) write() error {
 		err = os.WriteFile(w.filename, b, 0644)
 	}
 	return err
+}
+
+func (w *writer) genFunc() {
+	for bw := range w.functions.ReferencedHandlers() {
+		bw(w)
+	}
 }
 
 func (w *writer) genVars(varType string, set NameSet) {
@@ -269,6 +284,11 @@ func (w *writer) Const(n Name, f BlockWriter) Writer {
 
 func (w *writer) Var(n Name, f BlockWriter) Writer {
 	w.variables.Add(n, f)
+	return w
+}
+
+func (w *writer) GenFunc(n Name, f BlockWriter) Writer {
+	w.functions.Add(n, f)
 	return w
 }
 
