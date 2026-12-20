@@ -21,13 +21,18 @@ Required Flags:
         Defines the function name to use to convert a string value to the type.
 
 Options:
-    --yaml     Generate YAML handlers.
-    --json     Generate JSON handlers.
-    --xml      Generate XML handlers with the value contained in an element
-    --xml-attr Generate XML handlers where the value is in an attribute
+    --yaml        Generate YAML handlers.
+    --json        Generate JSON handlers.
+    --xml         Generate XML handlers for elements and attribute usage
+    --xml-element Generate XML handlers for element use
+    --xml-attr    Generate XML handlers for attribute use
 `,
 		Args: cobra.MaximumNArgs(1), // either 0 or 1 arg
-		RunE: marshal,
+		RunE: util.Of().
+			Then(util.ConfigureTool).
+			Then(util.LoadPackages).
+			Then(util.ForEachType(generate)).
+			Then(util.WriteFiles),
 	}
 
 	(util.TypeFlag | util.ShowPrivateFlag | util.FileFormatsFlag | util.MarshalFlag | util.UnmarshalFlag | util.BitMapFlag).SetFlags(cmd)

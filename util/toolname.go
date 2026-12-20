@@ -2,8 +2,6 @@ package util
 
 import (
 	"fmt"
-	"github.com/spf13/cobra"
-	"slices"
 	"strings"
 )
 
@@ -19,32 +17,13 @@ func ToolName() string {
 	return toolName
 }
 
-// CommandName the full name of the tool, e.g. "some tool name" if the command "name" has two
-func CommandName() string {
-	return commandName
-}
-
 // GeneratedFileName returns a suitable filename for the type.
 // It's formed as typeName_commandName.go
 func GeneratedFileName(typeName string) string {
 	return fmt.Sprintf("%s_%s.go", strings.ToLower(typeName), commandName)
 }
 
-func SetToolName(cmd *cobra.Command) {
-	commandName = cmd.Use
-
-	var a []string
-	for tool := cmd; tool != nil; tool = tool.Parent() {
-		a = append(a, tool.Use)
-	}
-	slices.Reverse(a)
-
-	toolName = strings.Join(a, " ")
-
-	varFormat = "_%s_" + strings.Map(varMapper, toolName) + "_"
-	methodFormat = "_" + strings.Map(varMapper, toolName) + "_"
-}
-
+// varMapper is used to sanitise the tool name into a go safe identifier
 func varMapper(r rune) rune {
 	switch r {
 	// Remove these
@@ -88,6 +67,7 @@ func MethodName(name string, a ...any) string {
 	return fmt.Sprintf(methodFormat+name, a...)
 }
 
+// GetPattern returns the first pattern in an array or "." as the default.
 func GetPattern(patterns []string) string {
 	// Default to the current directory or use the first arg
 	if len(patterns) == 0 {

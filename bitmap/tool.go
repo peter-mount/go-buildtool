@@ -46,7 +46,11 @@ Flags:
         lookup. By default, only public constants are included.
 `,
 		Args: cobra.MaximumNArgs(1), // either 0 or 1 arg
-		RunE: bitmap,
+		RunE: util.Of().
+			Then(util.ConfigureTool).
+			Then(util.LoadPackages).
+			Then(util.ForEachType(generate)).
+			Then(util.WriteFiles),
 	}
 
 	(util.TypeFlag | util.ShowPrivateFlag).SetFlags(cmd)
