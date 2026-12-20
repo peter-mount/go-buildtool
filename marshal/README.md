@@ -3,13 +3,18 @@ The [go-build](../README.md) marshal tool generates methods attached to a type w
 
 It supports the following interfaces for specific file types:
 
-| flag   | file type  | --marshal     | -unmarshal      | package          |
-|--------|------------|---------------|-----------------|------------------|
-| --text | any        | TextMarshaler | TextUnmarshaler | encoding         |         
-| --json | json       | Marshaler     | Unmarshaler     | encoding/json    |
-| --yaml | yaml       | MarshalYAML   | Unmarshaler     | gopkg.in/yaml.v3 |
-Here, the --marshal and --unmarshal columns show the interfaces implemented.
-These interfaces are contained in the package listed in the package column.
+| flag          | file type  | --marshal     | --unmarshal     | package          |
+|---------------|------------|---------------|-----------------|------------------|
+| --text        | any        | TextMarshaler | TextUnmarshaler | encoding         |         
+| --json        | json       | Marshaler     | Unmarshaler     | encoding/json    |
+| --xml         | xml        |               |                 |                  |
+| --xml-attr    | xml        | MarshalerAttr | UnmarshalerAttr | encoding/xml     |
+| --xml-element | xml        | Marshaler     | Unmarshaler     | encoding/xml     |
+| --yaml        | yaml       | MarshalYAML   | Unmarshaler     | gopkg.in/yaml.v3 |
+Here:
+* `--marshal` and `--unmarshal` columns show the interfaces implemented.
+* The interfaces are contained in the package listed in the package column.
+* `--xml` is shorthand for both `--xml-attr` and `--xml-element` options
 
 By default, this will generate both a marshal and an unmarshal method specific for each type.
 You can, however, request just one. e.g.
