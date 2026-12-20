@@ -13,14 +13,27 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 	typeDef := fmt.Sprintf("(a %s) ", typeName)
 	bArgs := []string{"b " + typeName}
 
-	allBits := util.VarName(typeName, "b")
-	allBitsDef, validBitMask := compileBits(constants)
+	allBits := util.NewVariable()
+	validBitMask := util.NewVariable()
+	allBitsDef, validBitMaskDef := compileBits(constants)
 
-	w := util.NewWriter(pkg, typeName)
+	w := util.GetWriter(pkg)
 	imports := w.Imports()
 
 	w.
 		Validate(constants).
+		Var(allBits,
+			func(w util.Writer) {
+				w.
+					Comment("The bits which have a public constant defined").
+					Appendf("%s = [...]%s{%s}", allBits, typeName, allBitsDef)
+			}).
+		Const(validBitMask,
+			func(w util.Writer) {
+				w.
+					Comment("Bit mask of all bits which have a public constant defined").
+					Appendf("%s = %s(%d)", validBitMask, typeName, validBitMaskDef)
+			}).
 		Comment("Is returns true if this %s has the required bits set.", typeName).
 		Func(
 			typeDef+"Is", bArgs, "bool",
@@ -56,7 +69,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 		Func(
 			typeDef+"IsValid", nil, "bool",
 			func(w util.Writer) {
-				w.Appendf("return a.Mask(%s(%d)) == a", typeName, validBitMask)
+				w.Appendf("return a.Mask(%s) == a", validBitMask)
 			}).
 		Comment("AllSet returns an iterator of each %s bit which is set in this %s.", typeName, typeName).
 		Func(
@@ -76,12 +89,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 									}, nil)
 								})
 					})
-			}).
-		Var(func(w util.Writer) {
-			w.
-				Comment("The bits which have a public constant defined").
-				Appendf("%s = [...]%s{%s}", allBits, typeName, allBitsDef)
-		})
+			})
 
 	return nil
 }

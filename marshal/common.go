@@ -26,29 +26,32 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 
 	typeDef := "(a *" + typeName + ") "
 
-	decodeMap := util.VarName(typeName, "d_m")
-	encodeMap := util.VarName(typeName, "e_m")
+	decodeMap := util.NewVariable()
+	encodeMap := util.NewVariable()
 
 	// common unmarshal method of a string to type
-	textUnmarshal := util.MethodName("um")
+	textUnmarshal := util.NewMethod()
+
+	// variable when in bitmap mode for the "|" when
+	//separator := util.NewVariable()
 
 	// private method name, if Yaml && BitMap
-	yamlUnmarshal := util.MethodName("yaml_um")
+	yamlUnmarshal := util.NewMethod()
 
 	// error for unsupported xml modes
-	xmlElementUnsupportedError := util.VarName(typeName, "xml_e")
-	xmlAttributeUnsupportedError := util.VarName(typeName, "xml_a")
+	xmlElementUnsupportedError := util.NewVariable()
+	xmlAttributeUnsupportedError := util.NewVariable()
 
 	// we need to implement XML methods for any of these three states
 	useXml := util.Xml || util.XmlElement || util.XmlAttr
 
-	w := util.NewWriter(pkg, typeName)
+	w := util.GetWriter(pkg)
 	imports := w.Imports()
 
 	w.
 		Validate(constants).
-		Var(func(w util.Writer) {
-			if util.Unmarshal {
+		Var(decodeMap,
+			func(w util.Writer) {
 				w.KeyValueSet(
 					fmt.Sprintf("%s = map[string]%s", decodeMap, typeName),
 					"%q", "%d",
@@ -59,9 +62,9 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 							}
 						}
 					})
-			}
-
-			if util.Marshal {
+			}).
+		Var(encodeMap,
+			func(w util.Writer) {
 				w.KeyValueSet(
 					fmt.Sprintf("%s = map[%s]string", encodeMap, typeName),
 					"%d", "%q",
@@ -72,15 +75,21 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 							}
 						}
 					})
-			}
-
-			if useXml && !util.XmlElement {
+			}).
+		Var(xmlElementUnsupportedError,
+			func(w util.Writer) {
 				w.Appendf("%s= %s.New(\"elements not supported for %s\")",
 					xmlElementUnsupportedError,
 					imports.Get(errorsPackage), typeName)
-			}
 
-		}).
+			}).
+		Var(xmlAttributeUnsupportedError,
+			func(w util.Writer) {
+				w.Appendf("%s= %s.New(\"xml attributes not supported for %s\")",
+					xmlAttributeUnsupportedError,
+					imports.Get(errorsPackage), typeName)
+
+			}).
 		//
 		// Marshal methods
 		//
@@ -96,7 +105,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 					w.
 						Append("var s []string").
 						Block("for f := range a.AllSet()", "{", "}", func(w util.Writer) {
-							w.If("v, e := "+encodeMap+"[f]; e", func(w util.Writer) {
+							w.If("v, e := "+encodeMap.String()+"[f]; e", func(w util.Writer) {
 								w.Appendf("s = append(s, v)")
 							}, nil)
 						}).
@@ -114,7 +123,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 						})
 				} else {
 					w.
-						If("v, e := "+encodeMap+"[*a]; e", func(w util.Writer) {
+						If("v, e := "+encodeMap.String()+"[*a]; e", func(w util.Writer) {
 							w.Appendf("return %s.Marshal(v)", imports.Get(jsonPackage))
 						}, nil).
 						Appendf("return %s.Marshal(nil)", imports.Get(jsonPackage))
@@ -135,7 +144,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 							w.
 								Append("var s []string").
 								Block("for f := range a.AllSet()", "{", "}", func(w util.Writer) {
-									w.If("v, e := "+encodeMap+"[f]; e", func(w util.Writer) {
+									w.If("v, e := "+encodeMap.String()+"[f]; e", func(w util.Writer) {
 										w.Appendf("s = append(s, v)")
 									}, nil)
 								}).
@@ -143,7 +152,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 									w.Appendf("return []byte(%s.Join(s, \",\")), nil", imports.Get(stringsPackage))
 								}, nil)
 						} else {
-							w.If("v, e := "+encodeMap+"[*a]; e", func(w util.Writer) {
+							w.If("v, e := "+encodeMap.String()+"[*a]; e", func(w util.Writer) {
 								w.Append("return []byte(v), nil")
 							}, nil)
 						}
@@ -163,7 +172,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 					w.
 						Append("var s []string").
 						Block("for f := range a.AllSet()", "{", "}", func(w util.Writer) {
-							w.If("v, e := "+encodeMap+"[f]; e", func(w util.Writer) {
+							w.If("v, e := "+encodeMap.String()+"[f]; e", func(w util.Writer) {
 								w.Appendf("s = append(s, v)")
 							}, nil)
 						}).
@@ -180,7 +189,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 								})
 						})
 				} else {
-					w.If("v, e := "+encodeMap+"[a]; e", func(w util.Writer) {
+					w.If("v, e := "+encodeMap.String()+"[a]; e", func(w util.Writer) {
 						w.Append("return v, nil")
 					}, nil)
 				}
@@ -207,7 +216,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 				case util.BitMap:
 					w.
 						Block("for f := range a.AllSet()", "{", "}", func(w util.Writer) {
-							w.If("v,e := "+encodeMap+"[f]; e", func(w util.Writer) {
+							w.If("v,e := "+encodeMap.String()+"[f]; e", func(w util.Writer) {
 								w.If("err := enc.EncodeElement(v, start); err != nil", func(w util.Writer) {
 									w.Append("return err")
 								}, nil)
@@ -218,7 +227,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 				// Element if a valid value, or none if not valid
 				default:
 					w.
-						If("v, e := "+encodeMap+"[a]; e", func(w util.Writer) {
+						If("v, e := "+encodeMap.String()+"[a]; e", func(w util.Writer) {
 							w.Append("return enc.EncodeElement(v, start)")
 						}, nil).
 						Append("return enc.Encode(nil)")
@@ -230,7 +239,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 		// Common method to unmarshal a string to type where the string contains multiple constants separated by
 		// a separator.
 		FuncWhen(util.Unmarshal && (util.Text || util.XmlAttr),
-			typeDef+textUnmarshal,
+			typeDef+textUnmarshal.String(),
 			[]string{"b string"},
 			errorReturn,
 			func(w util.Writer) {
@@ -239,12 +248,12 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 						Block(
 							fmt.Sprintf("for _, s := range %s.Split(b,\"|\")", imports.Get("strings")),
 							"{", "}", func(w util.Writer) {
-								w.If("f, e := "+decodeMap+"[s]; e", func(w util.Writer) {
+								w.If("f, e := "+decodeMap.String()+"[s]; e", func(w util.Writer) {
 									w.Appendf("*a |= f")
 								}, nil)
 							})
 				} else {
-					w.If("f, e := "+decodeMap+"[b]; e", func(w util.Writer) {
+					w.If("f, e := "+decodeMap.String()+"[b]; e", func(w util.Writer) {
 						w.Appendf("*a = f")
 					}, nil)
 				}
@@ -271,7 +280,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 				Switch("v := val.(type)", func(w util.Writer) {
 					w.
 						Case("string", func(w util.Writer) {
-							w.If("f, e := "+decodeMap+"[v]; e", func(w util.Writer) {
+							w.If("f, e := "+decodeMap.String()+"[v]; e", func(w util.Writer) {
 								w.Appendf("*a = f")
 							}, nil)
 						}).
@@ -280,7 +289,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 								w.Switch("s := elem.(type)", func(w util.Writer) {
 									w.
 										Case("string", func(w util.Writer) {
-											w.If("f, e := "+decodeMap+"[s]; e", func(w util.Writer) {
+											w.If("f, e := "+decodeMap.String()+"[s]; e", func(w util.Writer) {
 												w.Appendf("*a |= f")
 											}, nil)
 										}).
@@ -332,7 +341,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 								w.Append("return err")
 							}, nil).
 						RemoveLastBlank().
-						If("f, e := "+decodeMap+"[s]; e", func(w util.Writer) {
+						If("f, e := "+decodeMap.String()+"[s]; e", func(w util.Writer) {
 							// --bitmap simply or's the result, otherwise set the result
 							if util.BitMap {
 								w.Appendf("*a |= f")
@@ -381,7 +390,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 					w.
 						If(fmt.Sprintf("n.Kind == %s.ScalarNode", imports.Get(yamlPackage)),
 							func(w util.Writer) {
-								w.If("f, e := "+decodeMap+"[n.Value]; e", func(w util.Writer) {
+								w.If("f, e := "+decodeMap.String()+"[n.Value]; e", func(w util.Writer) {
 									w.Append("*a = f")
 								}, nil)
 							}, nil).
@@ -394,14 +403,14 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 		// if a sequence then recurse into each child, so we collect every possible result
 		FuncWhen(
 			util.Yaml && util.Unmarshal && util.BitMap,
-			typeDef+yamlUnmarshal,
+			typeDef+yamlUnmarshal.String(),
 			[]string{fmt.Sprintf("n *%s.Node", imports.Get(yamlPackage))},
 			errorReturn,
 			func(w util.Writer) {
 				w.
 					Appendf("if k := n.Kind; k == %s.ScalarNode {", imports.Get(yamlPackage)).
 					Indent(func(w util.Writer) {
-						w.If("f, e := "+decodeMap+"[n.Value]; e", func(w util.Writer) {
+						w.If("f, e := "+decodeMap.String()+"[n.Value]; e", func(w util.Writer) {
 							w.Appendf("*a |= f")
 						}, nil)
 					}).

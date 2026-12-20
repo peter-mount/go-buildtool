@@ -1,9 +1,11 @@
 package util
 
 import (
+	"errors"
 	"fmt"
 	"github.com/spf13/cobra"
 	"go/format"
+	"go/scanner"
 	"iter"
 	"os"
 	"path/filepath"
@@ -58,9 +60,9 @@ type Writer interface {
 
 	FuncWhen(p bool, name string, args []string, ret string, f BlockWriter) Writer
 
-	Const(f BlockWriter) Writer
+	Const(Name, BlockWriter) Writer
 
-	Var(f BlockWriter) Writer
+	Var(Name, BlockWriter) Writer
 
 	Block(name, open, close string, f BlockWriter) Writer
 
@@ -87,28 +89,38 @@ type Writer interface {
 type BlockWriter func(w Writer)
 
 type writer struct {
-	pkg      *Package
-	typeName string
-	filename string
-	lines    []string // generated lines
-	imports  Imports  // required imports
-	prefix   string   // prefix prepended to a line
+	pkg       *Package
+	typeName  string
+	filename  string
+	lines     []string // generated lines
+	imports   Imports  // required imports
+	constants NameSet  // Constants to generate
+	variables NameSet  // Variables to generate
+	prefix    string   // prefix prepended to a line
 }
 
-func NewWriter(pkg *Package, typeName string) Writer {
+func GetWriter(pkg *Package) Writer {
 	if currentWriters == nil {
 		panic("NewWriters must be called first")
 	}
 
-	w := &writer{
-		pkg:      pkg,
-		typeName: typeName,
-		filename: filepath.Join(currentWriters.dir, GeneratedFileName(typeName)),
-		imports:  NewImports(),
+	if currentScope.writer != nil {
+		return currentScope.writer
 	}
 
-	currentWriters.writers = append(currentWriters.writers, w)
-	return w
+	currentScope.writer = &writer{
+		pkg:       pkg,
+		typeName:  currentScope.typeName,
+		filename:  filepath.Join(currentWriters.dir, GeneratedFileName(currentScope.typeName)),
+		imports:   NewImports(),
+		constants: NewNameSet(),
+		variables: NewNameSet(),
+	}
+
+	// Add to the final write queue
+	currentWriters.writers = append(currentWriters.writers, currentScope.writer)
+
+	return currentScope.writer
 }
 
 func (w *writer) write() error {
@@ -136,20 +148,47 @@ func (w *writer) write() error {
 		lines = append(lines, ")", "")
 	}
 
+	// Now generate any constants and variables
+	w.genVars("const", w.constants)
+	w.genVars("var", w.variables)
+
 	// Now append the actual code
 	lines = append(lines, w.lines...)
 
-	// Now format the source before writing it.
-	//
-	// This should keep the differences between generated code and go fmt to a minimum, so we don't get excessive
-	// commits into source control due to any differences between the two.
-	//
-	// Note comment in docs about using the command rather than this way, well this
-	b, err := format.Source([]byte(strings.Join(lines, "\n")))
+	// Now format the generated code
+	src := []byte(strings.Join(lines, "\n"))
+	b, err := format.Source(src)
+	if err != nil {
+		var el scanner.ErrorList
+		if errors.As(err, &el) {
+			for en, er := range el {
+				_, _ = fmt.Fprintf(os.Stderr, "\nError %d at %s: %s\n", en, er.Pos.String(), er.Msg)
+				n := er.Pos.Line
+				s, e := max(0, n-3), min(n+3, len(lines))
+				for i := s; i < e; i++ {
+					_, _ = fmt.Fprintln(os.Stderr, i, lines[i-1])
+				}
+			}
+			//Fatal("Aborting due to internal failure of %s", ToolName())
+			err = nil
+			b = src
+		}
+	}
+
 	if err == nil {
 		err = os.WriteFile(w.filename, b, 0644)
 	}
 	return err
+}
+
+func (w *writer) genVars(varType string, set NameSet) {
+	if set.HasReferences() {
+		w.Block(varType, "(", ")", func(w Writer) {
+			for bw := range set.ReferencedHandlers() {
+				bw(w)
+			}
+		})
+	}
 }
 
 func (w *writer) Imports() Imports {
@@ -223,12 +262,14 @@ func (w *writer) Func(name string, args []string, ret string, f BlockWriter) Wri
 	return w.Block(strings.Join(s, ""), "{", "}", f)
 }
 
-func (w *writer) Const(f BlockWriter) Writer {
-	return w.Block("const", "(", ")", f)
+func (w *writer) Const(n Name, f BlockWriter) Writer {
+	w.constants.Add(n, f)
+	return w
 }
 
-func (w *writer) Var(f BlockWriter) Writer {
-	return w.Block("var", "(", ")", f)
+func (w *writer) Var(n Name, f BlockWriter) Writer {
+	w.variables.Add(n, f)
+	return w
 }
 
 func (w *writer) BlockWhen(p bool, name, open, close string, f BlockWriter) Writer {

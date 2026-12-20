@@ -76,7 +76,10 @@ func ForEachType(handler TypeHandler) Task {
 			for _, typeName := range typeNames {
 				if constants := pkg.Constants(typeName); len(constants) > 0 {
 					// Handle the found type and remove from the list
-					if err := handler(pkg, typeName, constants); err != nil {
+					err := ForType(typeName, func() error {
+						return handler(pkg, typeName, constants)
+					})
+					if err != nil {
 						return err
 					}
 				} else {
