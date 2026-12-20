@@ -94,8 +94,8 @@ func compileBits(constants []util.Constant) (string, uint64) {
 	// Form the available bits, removing any value with more than 1 bit set
 	var bitSet []uint64
 	for _, c := range constants {
-		if bits.OnesCount64(c.Value) == 1 && (c.IsPublic() || util.ShowPrivate) {
-			bitSet = append(bitSet, c.Value)
+		if bits.OnesCount64(c.Value()) == 1 && c.IsVisible() {
+			bitSet = append(bitSet, c.Value())
 		}
 	}
 

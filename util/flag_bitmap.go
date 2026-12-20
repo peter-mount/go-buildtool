@@ -25,7 +25,6 @@ func _() {
 	_ = x[MarshalFlag-4096]
 	_ = x[UnmarshalFlag-8192]
 	_ = x[BitMapFlag-16384]
-	_ = x[_rb1qcul1zya2b_1-32767]
 }
 
 // Is returns true if this Flag has the required bits set.

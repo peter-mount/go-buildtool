@@ -25,8 +25,8 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 			"%q", "%d",
 			func(kv util.KeyValues) {
 				for _, c := range constants {
-					if c.IsPublic() || util.ShowPrivate {
-						kv.Add(c.Name, c.Value)
+					if c.IsVisible() {
+						kv.Add(c.Name(), c.Value())
 					}
 				}
 			})

@@ -2,10 +2,7 @@ package util
 
 import (
 	"go/ast"
-	"go/constant"
 	"go/token"
-	"go/types"
-	"strings"
 )
 
 // File holds a single parsed file and associated data.
@@ -67,35 +64,7 @@ func (f *File) genDecl(node ast.Node) bool {
 				Fatal("no value for constant %s", name)
 			}
 
-			info := obj.Type().Underlying().(*types.Basic).Info()
-			if info&types.IsInteger == 0 {
-				Fatal("can't handle non-integer constant type %s", typ)
-			}
-
-			value := obj.(*types.Const).Val() // Guaranteed to succeed as this is CONST.
-			if value.Kind() != constant.Int {
-				Fatal("can't happen: constant is not an integer %s", name)
-			}
-
-			i64, isInt := constant.Int64Val(value)
-			u64, isUint := constant.Uint64Val(value)
-			if !isInt && !isUint {
-				Fatal("internal error: value of %s is not an integer: %s", name, value.String())
-			}
-
-			if !isInt {
-				u64 = uint64(i64)
-			}
-
-			v := Constant{
-				OriginalName: name.Name,
-				TypeName:     f.TypeName,
-				Value:        u64,
-				Signed:       info&types.IsUnsigned == 0,
-				String:       value.String(),
-			}
-
-			v.Name = strings.TrimPrefix(v.OriginalName, TrimPrefix)
+			v := NewConstant(name.Name, f.TypeName, obj)
 
 			f.Constants = append(f.Constants, v)
 		}

@@ -2,11 +2,13 @@ package util
 
 import (
 	"fmt"
+	"strings"
 )
 
 type typeScope struct {
 	typeName string // type name of this scope
 	ident    string // Unique Ident
+	format   string // ident format
 	seq      int    // The number of id's generated so far
 	writer   Writer // Writer for this type
 }
@@ -32,9 +34,11 @@ func ForType(typeName string, f func() error) error {
 	if state, exists := typeScopes[typeName]; exists {
 		currentScope = state
 	} else {
+		ident := "_" + SimpleHash(typeName, toolName) + "_"
 		currentScope = &typeScope{
 			typeName: typeName,
-			ident:    "_" + SimpleHash(typeName, toolName) + "_%d",
+			ident:    ident,
+			format:   ident + "%d",
 		}
 		typeScopes[typeName] = currentScope
 	}
@@ -42,7 +46,11 @@ func ForType(typeName string, f func() error) error {
 	return f()
 }
 
+func IsGenerated(id string) bool {
+	return strings.HasPrefix(id, currentScope.ident)
+}
+
 func (s *typeScope) newIdent() string {
 	s.seq++
-	return fmt.Sprintf(s.ident, s.seq)
+	return fmt.Sprintf(s.format, s.seq)
 }
