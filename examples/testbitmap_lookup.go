@@ -13,22 +13,22 @@ func _() {
 	_ = x[enableLineNumbers-16]
 }
 
+// LookupTestBitMap will return the TestBitMap for the provided string.
+// The keys this supports are those of the constant definitions.
+// If they key does not map to a constant value, then this returns 0
+func LookupTestBitMap(key string) TestBitMap {
+	if val, exists := _cypmrni4scegcwqcjcv3j23xkd_1[key]; exists {
+		return val
+	} else {
+		return 0
+	}
+}
+
 var (
-	_TestBitMap_gobuildtool_lookup_m = map[string]TestBitMap{
+	_cypmrni4scegcwqcjcv3j23xkd_1 = map[string]TestBitMap{
 		"DisableTexSafe":              1,
 		"IncludeTimestamp":            2,
 		"DoNotCreateLineNumberMacros": 4,
 		"InlineLineNumbers":           8,
 	}
 )
-
-// LookupTestBitMap will return the TestBitMap for the provided string.
-// The keys this supports are those of the constant definitions.
-// If they key does not map to a constant value, then this returns 0
-func LookupTestBitMap(key string) TestBitMap {
-	if val, exists := _TestBitMap_gobuildtool_lookup_m[key]; exists {
-		return val
-	} else {
-		return 0
-	}
-}

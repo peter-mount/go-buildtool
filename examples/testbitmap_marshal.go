@@ -21,25 +21,10 @@ func _() {
 	_ = x[enableLineNumbers-16]
 }
 
-var (
-	_TestBitMap_gobuildtool_marshal_d_m = map[string]TestBitMap{
-		"DisableTexSafe":              1,
-		"IncludeTimestamp":            2,
-		"DoNotCreateLineNumberMacros": 4,
-		"InlineLineNumbers":           8,
-	}
-	_TestBitMap_gobuildtool_marshal_e_m = map[TestBitMap]string{
-		1: "DisableTexSafe",
-		2: "IncludeTimestamp",
-		4: "DoNotCreateLineNumberMacros",
-		8: "InlineLineNumbers",
-	}
-)
-
 func (a *TestBitMap) MarshalJSON() ([]byte, error) {
 	var s []string
 	for f := range a.AllSet() {
-		if v, e := _TestBitMap_gobuildtool_marshal_e_m[f]; e {
+		if v, e := _cypmrni4scegc0xh1jb4szivjd_1[f]; e {
 			s = append(s, v)
 		}
 	}
@@ -58,7 +43,7 @@ func (a *TestBitMap) MarshalText() ([]byte, error) {
 	if a != nil {
 		var s []string
 		for f := range a.AllSet() {
-			if v, e := _TestBitMap_gobuildtool_marshal_e_m[f]; e {
+			if v, e := _cypmrni4scegc0xh1jb4szivjd_1[f]; e {
 				s = append(s, v)
 			}
 		}
@@ -74,7 +59,7 @@ func (a *TestBitMap) MarshalText() ([]byte, error) {
 func (a TestBitMap) MarshalYAML() (interface{}, error) {
 	var s []string
 	for f := range a.AllSet() {
-		if v, e := _TestBitMap_gobuildtool_marshal_e_m[f]; e {
+		if v, e := _cypmrni4scegc0xh1jb4szivjd_1[f]; e {
 			s = append(s, v)
 		}
 	}
@@ -93,7 +78,7 @@ func (a TestBitMap) MarshalYAML() (interface{}, error) {
 
 func (a TestBitMap) MarshalXML(enc *xml.Encoder, start xml.StartElement) error {
 	for f := range a.AllSet() {
-		if v, e := _TestBitMap_gobuildtool_marshal_e_m[f]; e {
+		if v, e := _cypmrni4scegc0xh1jb4szivjd_1[f]; e {
 			if err := enc.EncodeElement(v, start); err != nil {
 				return err
 			}
@@ -115,14 +100,14 @@ func (a *TestBitMap) UnmarshalJSON(b []byte) error {
 
 	switch v := val.(type) {
 	case string:
-		if f, e := _TestBitMap_gobuildtool_marshal_d_m[v]; e {
+		if f, e := _cypmrni4scegc0xh1jb4szivjd_2[v]; e {
 			*a = f
 		}
 	case []interface{}:
 		for _, elem := range v {
 			switch s := elem.(type) {
 			case string:
-				if f, e := _TestBitMap_gobuildtool_marshal_d_m[s]; e {
+				if f, e := _cypmrni4scegc0xh1jb4szivjd_2[s]; e {
 					*a |= f
 				}
 			case float64:
@@ -141,13 +126,7 @@ func (a *TestBitMap) UnmarshalJSON(b []byte) error {
 }
 
 func (a *TestBitMap) UnmarshalText(b []byte) error {
-	for _, s := range strings.Split(string(b), "|") {
-		if f, e := _TestBitMap_gobuildtool_marshal_d_m[s]; e {
-			*a |= f
-		}
-	}
-
-	return nil
+	return a._cypmrni4scegc0xh1jb4szivjd_3(string(b))
 }
 
 func (a *TestBitMap) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
@@ -155,29 +134,56 @@ func (a *TestBitMap) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error 
 	if err := d.DecodeElement(&s, &start); err != nil {
 		return err
 	}
-	if f, e := _TestBitMap_gobuildtool_marshal_d_m[s]; e {
+	if f, e := _cypmrni4scegc0xh1jb4szivjd_2[s]; e {
 		*a |= f
 	}
 	return nil
 }
 
-func (a *TestBitMap) UnmarshalYAML(n *yaml.Node) error {
-	*a = TestBitMap(0)
-	return a._gobuildtool_marshal_yaml_um(n)
+func (a *TestBitMap) UnmarshalXMLAttr(attr xml.Attr) error {
+	return a._cypmrni4scegc0xh1jb4szivjd_3(attr.Value)
 }
 
-func (a *TestBitMap) _gobuildtool_marshal_yaml_um(n *yaml.Node) error {
+func (a *TestBitMap) UnmarshalYAML(n *yaml.Node) error {
+	*a = TestBitMap(0)
+	return a._cypmrni4scegc0xh1jb4szivjd_4(n)
+}
+
+func (a *TestBitMap) _cypmrni4scegc0xh1jb4szivjd_3(b string) error {
+	for _, s := range strings.Split(b, "|") {
+		if f, e := _cypmrni4scegc0xh1jb4szivjd_2[s]; e {
+			*a |= f
+		}
+	}
+	return nil
+}
+
+func (a *TestBitMap) _cypmrni4scegc0xh1jb4szivjd_4(n *yaml.Node) error {
 	if k := n.Kind; k == yaml.ScalarNode {
-		if f, e := _TestBitMap_gobuildtool_marshal_d_m[n.Value]; e {
+		if f, e := _cypmrni4scegc0xh1jb4szivjd_2[n.Value]; e {
 			*a |= f
 		}
 	} else if k == yaml.SequenceNode {
 		for _, c := range n.Content {
-			if err := a._gobuildtool_marshal_yaml_um(c); err != nil {
+			if err := a._cypmrni4scegc0xh1jb4szivjd_4(c); err != nil {
 				return err
 			}
 		}
 	}
-
 	return nil
 }
+
+var (
+	_cypmrni4scegc0xh1jb4szivjd_2 = map[string]TestBitMap{
+		"DisableTexSafe":              1,
+		"IncludeTimestamp":            2,
+		"DoNotCreateLineNumberMacros": 4,
+		"InlineLineNumbers":           8,
+	}
+	_cypmrni4scegc0xh1jb4szivjd_1 = map[TestBitMap]string{
+		1: "DisableTexSafe",
+		2: "IncludeTimestamp",
+		4: "DoNotCreateLineNumberMacros",
+		8: "InlineLineNumbers",
+	}
+)

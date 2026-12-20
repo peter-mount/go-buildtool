@@ -55,13 +55,13 @@ func (a Flag) Set(b Flag) Flag {
 
 // IsValid returns true if this Flag has a valid value.
 func (a Flag) IsValid() bool {
-	return a.Mask(_rb1qcul1zya2b_1) == a
+	return a.Mask(_fa9g2qy920ezfyr9ey446l2sc_1) == a
 }
 
 // AllSet returns an iterator of each Flag bit which is set in this Flag.
 func (a Flag) AllSet() iter.Seq[Flag] {
 	return func(yield func(Flag) bool) {
-		for _, i := range _rb1qcul1zya2b_2 {
+		for _, i := range _fa9g2qy920ezfyr9ey446l2sc_2 {
 			if a.Is(i) && !yield(i) {
 				return
 			}
@@ -71,10 +71,10 @@ func (a Flag) AllSet() iter.Seq[Flag] {
 
 const (
 	// Bit mask of all bits which have a public constant defined
-	_rb1qcul1zya2b_1 = Flag(32767)
+	_fa9g2qy920ezfyr9ey446l2sc_1 = Flag(32767)
 )
 
 var (
 	// The bits which have a public constant defined
-	_rb1qcul1zya2b_2 = [...]Flag{1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384}
+	_fa9g2qy920ezfyr9ey446l2sc_2 = [...]Flag{1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384}
 )

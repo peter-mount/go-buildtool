@@ -25,31 +25,8 @@ func _() {
 	_ = x[endTokenMarker-9]
 }
 
-var (
-	_TestSequential_gobuildtool_marshal_d_m = map[string]TestSequential{
-		"Unknown":    1,
-		"Whitespace": 2,
-		"GoType":     3,
-		"String":     4,
-		"Macro":      5,
-		"Paren":      6,
-		"Brace":      7,
-		"Brack":      8,
-	}
-	_TestSequential_gobuildtool_marshal_e_m = map[TestSequential]string{
-		1: "Unknown",
-		2: "Whitespace",
-		3: "GoType",
-		4: "String",
-		5: "Macro",
-		6: "Paren",
-		7: "Brace",
-		8: "Brack",
-	}
-)
-
 func (a *TestSequential) MarshalJSON() ([]byte, error) {
-	if v, e := _TestSequential_gobuildtool_marshal_e_m[*a]; e {
+	if v, e := _oha678m98xuq0xh1jb4szivjd_1[*a]; e {
 		return json.Marshal(v)
 	}
 
@@ -58,7 +35,7 @@ func (a *TestSequential) MarshalJSON() ([]byte, error) {
 
 func (a *TestSequential) MarshalText() ([]byte, error) {
 	if a != nil {
-		if v, e := _TestSequential_gobuildtool_marshal_e_m[*a]; e {
+		if v, e := _oha678m98xuq0xh1jb4szivjd_1[*a]; e {
 			return []byte(v), nil
 		}
 	}
@@ -67,7 +44,7 @@ func (a *TestSequential) MarshalText() ([]byte, error) {
 }
 
 func (a TestSequential) MarshalYAML() (interface{}, error) {
-	if v, e := _TestSequential_gobuildtool_marshal_e_m[a]; e {
+	if v, e := _oha678m98xuq0xh1jb4szivjd_1[a]; e {
 		return v, nil
 	}
 
@@ -75,7 +52,7 @@ func (a TestSequential) MarshalYAML() (interface{}, error) {
 }
 
 func (a TestSequential) MarshalXML(enc *xml.Encoder, start xml.StartElement) error {
-	if v, e := _TestSequential_gobuildtool_marshal_e_m[a]; e {
+	if v, e := _oha678m98xuq0xh1jb4szivjd_1[a]; e {
 		return enc.EncodeElement(v, start)
 	}
 
@@ -94,7 +71,7 @@ func (a *TestSequential) UnmarshalJSON(b []byte) error {
 
 	switch v := val.(type) {
 	case string:
-		if f, e := _TestSequential_gobuildtool_marshal_d_m[v]; e {
+		if f, e := _oha678m98xuq0xh1jb4szivjd_2[v]; e {
 			*a = f
 		}
 	case float64:
@@ -107,11 +84,7 @@ func (a *TestSequential) UnmarshalJSON(b []byte) error {
 }
 
 func (a *TestSequential) UnmarshalText(b []byte) error {
-	if f, e := _TestSequential_gobuildtool_marshal_d_m[string(b)]; e {
-		*a = f
-	}
-
-	return nil
+	return a._oha678m98xuq0xh1jb4szivjd_3(string(b))
 }
 
 func (a *TestSequential) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
@@ -119,17 +92,51 @@ func (a *TestSequential) UnmarshalXML(d *xml.Decoder, start xml.StartElement) er
 	if err := d.DecodeElement(&s, &start); err != nil {
 		return err
 	}
-	if f, e := _TestSequential_gobuildtool_marshal_d_m[s]; e {
+	if f, e := _oha678m98xuq0xh1jb4szivjd_2[s]; e {
 		*a = f
 	}
 	return nil
 }
 
+func (a *TestSequential) UnmarshalXMLAttr(attr xml.Attr) error {
+	return a._oha678m98xuq0xh1jb4szivjd_3(attr.Value)
+}
+
 func (a *TestSequential) UnmarshalYAML(n *yaml.Node) error {
 	if n.Kind == yaml.ScalarNode {
-		if f, e := _TestSequential_gobuildtool_marshal_d_m[n.Value]; e {
+		if f, e := _oha678m98xuq0xh1jb4szivjd_2[n.Value]; e {
 			*a = f
 		}
 	}
 	return nil
 }
+
+func (a *TestSequential) _oha678m98xuq0xh1jb4szivjd_3(b string) error {
+	if f, e := _oha678m98xuq0xh1jb4szivjd_2[b]; e {
+		*a = f
+	}
+	return nil
+}
+
+var (
+	_oha678m98xuq0xh1jb4szivjd_2 = map[string]TestSequential{
+		"Unknown":    1,
+		"Whitespace": 2,
+		"GoType":     3,
+		"String":     4,
+		"Macro":      5,
+		"Paren":      6,
+		"Brace":      7,
+		"Brack":      8,
+	}
+	_oha678m98xuq0xh1jb4szivjd_1 = map[TestSequential]string{
+		1: "Unknown",
+		2: "Whitespace",
+		3: "GoType",
+		4: "String",
+		5: "Macro",
+		6: "Paren",
+		7: "Brace",
+		8: "Brack",
+	}
+)

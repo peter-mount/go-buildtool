@@ -18,8 +18,19 @@ func _() {
 	_ = x[endTokenMarker-9]
 }
 
+// LookupTestSequential will return the TestSequential for the provided string.
+// The keys this supports are those of the constant definitions.
+// If they key does not map to a constant value, then this returns invalidTokenKind
+func LookupTestSequential(key string) TestSequential {
+	if val, exists := _oha678m98xuqwqcjcv3j23xkd_1[key]; exists {
+		return val
+	} else {
+		return invalidTokenKind
+	}
+}
+
 var (
-	_TestSequential_gobuildtool_lookup_m = map[string]TestSequential{
+	_oha678m98xuqwqcjcv3j23xkd_1 = map[string]TestSequential{
 		"Unknown":    1,
 		"Whitespace": 2,
 		"GoType":     3,
@@ -30,14 +41,3 @@ var (
 		"Brack":      8,
 	}
 )
-
-// LookupTestSequential will return the TestSequential for the provided string.
-// The keys this supports are those of the constant definitions.
-// If they key does not map to a constant value, then this returns invalidTokenKind
-func LookupTestSequential(key string) TestSequential {
-	if val, exists := _TestSequential_gobuildtool_lookup_m[key]; exists {
-		return val
-	} else {
-		return invalidTokenKind
-	}
-}

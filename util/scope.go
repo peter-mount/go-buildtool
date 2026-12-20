@@ -34,11 +34,11 @@ func ForType(typeName string, f func() error) error {
 	if state, exists := typeScopes[typeName]; exists {
 		currentScope = state
 	} else {
-		ident := "_" + SimpleHash(typeName, toolName) + "_"
+		ident := "_" + SimpleHash(typeName)
 		currentScope = &typeScope{
 			typeName: typeName,
 			ident:    ident,
-			format:   ident + "%d",
+			format:   ident + toolId + "_%d",
 		}
 		typeScopes[typeName] = currentScope
 	}

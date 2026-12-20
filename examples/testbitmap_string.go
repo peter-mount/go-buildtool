@@ -13,19 +13,19 @@ func _() {
 	_ = x[DoNotCreateLineNumberMacros-4]
 	_ = x[InlineLineNumbers-8]
 	_ = x[enableLineNumbers-16]
-	_ = x[_wradbdijs3z6b_1-15]
+	_ = x[_cypmrni4scegcfyr9ey446l2sc_1-15]
 }
 
 const (
 	_TestBitMap_name_0 = "DisableTexSafeIncludeTimestamp"
 	_TestBitMap_name_1 = "DoNotCreateLineNumberMacros"
 	_TestBitMap_name_2 = "InlineLineNumbers"
-	_TestBitMap_name_3 = "_wradbdijs3z6b_1enableLineNumbers"
+	_TestBitMap_name_3 = "_cypmrni4scegcfyr9ey446l2sc_1enableLineNumbers"
 )
 
 var (
 	_TestBitMap_index_0 = [...]uint8{0, 14, 30}
-	_TestBitMap_index_3 = [...]uint8{0, 16, 33}
+	_TestBitMap_index_3 = [...]uint8{0, 29, 46}
 )
 
 func (i TestBitMap) String() string {

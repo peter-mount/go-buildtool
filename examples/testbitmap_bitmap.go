@@ -45,13 +45,13 @@ func (a TestBitMap) Set(b TestBitMap) TestBitMap {
 
 // IsValid returns true if this TestBitMap has a valid value.
 func (a TestBitMap) IsValid() bool {
-	return a.Mask(TestBitMap(15)) == a
+	return a.Mask(_cypmrni4scegcfyr9ey446l2sc_1) == a
 }
 
 // AllSet returns an iterator of each TestBitMap bit which is set in this TestBitMap.
 func (a TestBitMap) AllSet() iter.Seq[TestBitMap] {
 	return func(yield func(TestBitMap) bool) {
-		for _, i := range _TestBitMap_gobuildtool_bitmap_b {
+		for _, i := range _cypmrni4scegcfyr9ey446l2sc_2 {
 			if a.Is(i) && !yield(i) {
 				return
 			}
@@ -59,7 +59,12 @@ func (a TestBitMap) AllSet() iter.Seq[TestBitMap] {
 	}
 }
 
+const (
+	// Bit mask of all bits which have a public constant defined
+	_cypmrni4scegcfyr9ey446l2sc_1 = TestBitMap(15)
+)
+
 var (
 	// The bits which have a public constant defined
-	_TestBitMap_gobuildtool_bitmap_b = [...]TestBitMap{1, 2, 4, 8}
+	_cypmrni4scegcfyr9ey446l2sc_2 = [...]TestBitMap{1, 2, 4, 8}
 )

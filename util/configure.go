@@ -1,15 +1,30 @@
 package util
 
 import (
+	"fmt"
 	"github.com/spf13/cobra"
 	"slices"
 	"strings"
 )
 
 var (
+	commandName    string   // Command name in use, e.g. "lookup"
+	toolName       string   // Tool name in use, e.g. "go-buildtool lookup"
+	toolId         string   // unique id of the tool
 	pattern        string   // The current pattern
 	currentWriters *writers // writers in use
 )
+
+// ToolName the full name of the tool, e.g. "some tool name" if the command "name" has two
+func ToolName() string {
+	return toolName
+}
+
+// GeneratedFileName returns a suitable filename for the type.
+// It's formed as typeName_commandName.go
+func GeneratedFileName(typeName string) string {
+	return fmt.Sprintf("%s_%s.go", strings.ToLower(typeName), commandName)
+}
 
 // ConfigureTool configures to the specified tool which is executing.
 // It also ensures that the flags are configured in the required state.
@@ -34,14 +49,8 @@ func ConfigureTool(cmd *cobra.Command, patterns []string) error {
 	slices.Reverse(a)
 	toolName = strings.Join(a, " ")
 
-	// format for defining variables and functions, as they share the same namespace
-	// varFormat takes the typeName as the first parameter and sequence second.
-	uniqueId := strings.Map(varMapper, toolName)
-	uniqueId = SimpleHash(uniqueId)
-	varFormat = "_%s_" + uniqueId + "_%d"
-
-	// methodFormat is tied to the type so only needs method sequence
-	methodFormat = "_" + uniqueId + "_%d"
+	// Also use for the hash
+	toolId = SimpleHash(a...)
 
 	// ensure we have a writers available
 	currentWriters = &writers{dir: pattern}
