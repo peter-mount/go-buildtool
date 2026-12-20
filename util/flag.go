@@ -72,6 +72,9 @@ func (f Flag) SetFlags(cmd *cobra.Command) {
 		case JsonFlag:
 			flag.bool(flags, &Json, false, "JSON support")
 
+		case XmlFlag:
+			flag.bool(flags, &Xml, false, "XML element support")
+
 		case XmlElementFlag:
 			flag.bool(flags, &XmlElement, false, "XML element support")
 
@@ -132,6 +135,7 @@ const (
 
 	TextFlag
 	JsonFlag
+	XmlFlag
 	XmlElementFlag
 	XmlAttrFlag
 	YamlFlag
@@ -146,11 +150,11 @@ const (
 )
 
 const (
-	// XmlFlag has two flags
-	XmlFlag = XmlElementFlag | XmlAttrFlag
+	// XmlFlags has three flags
+	XmlFlags = XmlFlag | XmlElementFlag | XmlAttrFlag
 
 	// FileFormatsFlag represents all json, xml and yaml file types
-	FileFormatsFlag = TextFlag | JsonFlag | XmlFlag | YamlFlag
+	FileFormatsFlag = TextFlag | JsonFlag | XmlFlags | YamlFlag
 )
 
 var (
@@ -163,7 +167,8 @@ var (
 		ShowPrivateFlag:  "show-private",
 		TextFlag:         "text",
 		JsonFlag:         "json",
-		XmlElementFlag:   "xml",
+		XmlFlag:          "xml",
+		XmlElementFlag:   "xml-element",
 		XmlAttrFlag:      "xml-attr",
 		YamlFlag:         "yaml",
 		MarshalFlag:      "marshal",
@@ -179,12 +184,13 @@ var (
 	IncludeTests bool     // Include test files
 	Lookup       string   // Lookup method
 	ShowPrivate  bool     // Expose package private constants
-	Text         bool
-	Json         bool
-	XmlElement   bool
-	XmlAttr      bool
-	Yaml         bool
-	Marshal      bool
-	Unmarshal    bool
-	BitMap       bool
+	Text         bool     // Generic text encoding
+	Json         bool     // json
+	Xml          bool     // true then imply XmlElement and XmlAttr
+	XmlElement   bool     // xml elements
+	XmlAttr      bool     // xml attributes
+	Yaml         bool     // yaml
+	Marshal      bool     // Marshal methods
+	Unmarshal    bool     // Unmarshal methods
+	BitMap       bool     // Type is a bitmap
 )
