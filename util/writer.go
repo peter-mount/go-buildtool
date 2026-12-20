@@ -70,9 +70,6 @@ type Writer interface {
 	// This is specifically used for functions to generate only when they are used.
 	GenFunc(NameWriter) Name
 
-	// GenMethod is similar to GenFunc except that the target is a method attached to a type
-	GenMethod(NameWriter) Name
-
 	Block(name, open, close string, f BlockWriter) Writer
 
 	BlockWhen(p bool, name, open, close string, f BlockWriter) Writer
@@ -281,22 +278,19 @@ func (w *writer) Func(name string, args []string, ret string, f BlockWriter) Wri
 }
 
 func (w *writer) Const(f NameWriter) Name {
-	return w.addName(w.constants, NewVariable(), f)
+	return w.addName(w.constants, f)
 }
 
 func (w *writer) Var(f NameWriter) Name {
-	return w.addName(w.variables, NewVariable(), f)
+	return w.addName(w.variables, f)
 }
 
 func (w *writer) GenFunc(f NameWriter) Name {
-	return w.addName(w.functions, NewVariable(), f)
+	return w.addName(w.functions, f)
 }
 
-func (w *writer) GenMethod(f NameWriter) Name {
-	return w.addName(w.functions, NewMethod(), f)
-}
-
-func (w *writer) addName(s NameSet, n Name, f NameWriter) Name {
+func (w *writer) addName(s NameSet, f NameWriter) Name {
+	n := NewName(currentScope.newIdent)
 	s.Add(n, f)
 	return n
 }

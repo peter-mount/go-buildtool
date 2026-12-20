@@ -6,13 +6,10 @@ import (
 )
 
 var (
-	commandName    string // Command name in use, e.g. "lookup"
-	toolName       string // Tool name in use, e.g. "go-buildtool lookup"
-	varFormat      string // Var prefix, e.g. "_%s_gobuildtool_lookup_"
-	methodFormat   string // Method prefix, e.g. "_gobuildtool_lookup_"
-	varSequence    int
-	methodSequence int
-	currentType    string
+	commandName  string // Command name in use, e.g. "lookup"
+	toolName     string // Tool name in use, e.g. "go-buildtool lookup"
+	varFormat    string // Var prefix, e.g. "_%s_gobuildtool_lookup_"
+	methodFormat string // Method prefix, e.g. "_gobuildtool_lookup_"
 )
 
 // ToolName the full name of the tool, e.g. "some tool name" if the command "name" has two
