@@ -9,7 +9,7 @@ package examples
 //   - marshalling and unmarshalling methods for json, xml and yaml as well as plain text
 //
 //go:generate stringer -type=TestBitMap
-//go:generate go-buildtool lookup --type=TestBitMap
+//go:generate go-buildtool lookup --type=TestBitMap --bitmap
 //go:generate go-buildtool bitmap --type=TestBitMap
 //go:generate go-buildtool marshal --type=TestBitMap --text --yaml --json --xml --xml-attr --bitmap
 type TestBitMap uint8

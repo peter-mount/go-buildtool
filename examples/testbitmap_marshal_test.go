@@ -23,7 +23,7 @@ func TestBitMap_MarshalText(t *testing.T) {
 		{
 			name:   "IncludeTimestamp InlineLineNumbers",
 			option: IncludeTimestamp | InlineLineNumbers,
-			want:   "IncludeTimestamp,InlineLineNumbers",
+			want:   "IncludeTimestamp|InlineLineNumbers",
 		},
 	}
 	for _, tt := range tests {

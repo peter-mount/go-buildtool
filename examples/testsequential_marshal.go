@@ -118,23 +118,23 @@ func (a *TestSequential) _oha678m98xuq0xh1jb4szivjd_3(b string) error {
 
 var (
 	_oha678m98xuq0xh1jb4szivjd_1 = map[TestSequential]string{
-		1: "Unknown",
-		2: "Whitespace",
-		3: "GoType",
-		4: "String",
-		5: "Macro",
-		6: "Paren",
-		7: "Brace",
-		8: "Brack",
+		Unknown:    "Unknown",
+		Whitespace: "Whitespace",
+		GoType:     "GoType",
+		String:     "String",
+		Macro:      "Macro",
+		Paren:      "Paren",
+		Brace:      "Brace",
+		Brack:      "Brack",
 	}
 	_oha678m98xuq0xh1jb4szivjd_2 = map[string]TestSequential{
-		"Unknown":    1,
-		"Whitespace": 2,
-		"GoType":     3,
-		"String":     4,
-		"Macro":      5,
-		"Paren":      6,
-		"Brace":      7,
-		"Brack":      8,
+		"Unknown":    Unknown,
+		"Whitespace": Whitespace,
+		"GoType":     GoType,
+		"String":     String,
+		"Macro":      Macro,
+		"Paren":      Paren,
+		"Brace":      Brace,
+		"Brack":      Brack,
 	}
 )

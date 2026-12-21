@@ -29,6 +29,18 @@ type Reference interface {
 	Decode(value, exists, key string, true, false BlockWriter) BlockWriter
 
 	Encode(value, exists, key string, true, false BlockWriter) BlockWriter
+
+	// ValidateConstants returns a BlockWriter which will add a compile-time check for constant values being changed or
+	// removed since the last time the code was generated.
+	//
+	// This works by:
+	//   - Uses a 1 element array, and attempting to access element (Constant-Value) for each constant.
+	//   - If the constant's value changes, then (Constant-Value)!=0 and causes the compiler to issue "invalid array index"
+	//   - If a constant is deleted then the compiler fails with the value being unknown.
+	//   - A new value is not detected
+	//   - func _() {} is not callable by anything, but it is still compiled, which is how this trick works
+	//   - Concept taken from the stringer generator
+	ValidateConstants() BlockWriter
 }
 
 type reference struct {
@@ -156,5 +168,33 @@ func (r *reference) Encode(value, exists, key string, true, false BlockWriter) B
 	}
 	return func(w Writer) {
 		w.If(fmt.Sprintf("%s, %s := %s[%s]; %s", value, exists, r.EncodeMap(), key, exists), true, false)
+	}
+}
+
+// ValidateConstants returns a BlockWriter which will add a compile-time check for constant values being changed or
+// removed since the last time the code was generated.
+//
+// This works by:
+//   - Uses a 1 element array, and attempting to access element (Constant-Value) for each constant.
+//   - If the constant's value changes, then (Constant-Value)!=0 and causes the compiler to issue "invalid array index"
+//   - If a constant is deleted then the compiler fails with the value being unknown.
+//   - A new value is not detected
+//   - func _() {} is not callable by anything, but it is still compiled, which is how this trick works
+//   - Concept taken from the stringer generator
+func (r *reference) ValidateConstants() BlockWriter {
+	return func(w Writer) {
+		w.Func("_", nil, "", func(w Writer) {
+			w.
+				Comment("Verify the contant values have not changed.").
+				Comment("If the compiler issues an \"invalid array index\" then you need to rerun the %q command to regenerate this code.", ToolName()).
+				Append("var x [1]struct{}")
+			for _, c := range r.constants {
+				// Exclude any of our generated constants
+				if !c.IsGenerated() {
+					// This works by the Constant by name minus the actual value, if not 0 then it will fail to compile
+					w.Appendf("_ = x[%s-%s]", c.OriginalName(), c.String())
+				}
+			}
+		})
 	}
 }

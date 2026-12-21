@@ -45,17 +45,6 @@ type Writer interface {
 
 	Appendf(string, ...any) Writer
 
-	// Validate adds a function to verify that the constant values have not changed since the last time go generate was run.
-	//
-	// This works by:
-	//   - Uses a 1 element array, and attempting to access element (Constant-Value) for each constant.
-	//   - If the constant's value changes, then (Constant-Value)!=0 and causes the compiler to issue "invalid array index"
-	//   - If a constant is deleted then the compiler fails with the value being unknown.
-	//   - A new value is not detected
-	//   - func _() {} is not callable by anything, but it is still compiled, which is how this trick works
-	//   - Concept taken from the stringer generator
-	Validate([]Constant) Writer
-
 	Func(name string, args []string, ret string, f BlockWriter) Writer
 
 	FuncWhen(p bool, name string, args []string, ret string, f BlockWriter) Writer

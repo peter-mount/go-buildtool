@@ -22,8 +22,8 @@ func _() {
 // The keys this supports are those of the constant definitions.
 // If they key does not map to a constant value, then this returns invalidTokenKind
 func LookupTestSequential(key string) TestSequential {
-	if val, exists := _oha678m98xuqwqcjcv3j23xkd_1[key]; exists {
-		return val
+	if v, e := _oha678m98xuqwqcjcv3j23xkd_1[key]; e {
+		return v
 	} else {
 		return invalidTokenKind
 	}
@@ -31,13 +31,13 @@ func LookupTestSequential(key string) TestSequential {
 
 var (
 	_oha678m98xuqwqcjcv3j23xkd_1 = map[string]TestSequential{
-		"Unknown":    1,
-		"Whitespace": 2,
-		"GoType":     3,
-		"String":     4,
-		"Macro":      5,
-		"Paren":      6,
-		"Brace":      7,
-		"Brack":      8,
+		"Unknown":    Unknown,
+		"Whitespace": Whitespace,
+		"GoType":     GoType,
+		"String":     String,
+		"Macro":      Macro,
+		"Paren":      Paren,
+		"Brace":      Brace,
+		"Brack":      Brack,
 	}
 )

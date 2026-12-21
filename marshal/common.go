@@ -104,7 +104,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 	useXml := util.Xml || util.XmlElement || util.XmlAttr
 
 	w.
-		Validate(constants).
+		Use(reference.ValidateConstants()).
 		//
 		// Marshal methods
 		//

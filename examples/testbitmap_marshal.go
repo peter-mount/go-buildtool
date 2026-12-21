@@ -175,15 +175,15 @@ func (a *TestBitMap) _cypmrni4scegc0xh1jb4szivjd_4(n *yaml.Node) error {
 
 var (
 	_cypmrni4scegc0xh1jb4szivjd_1 = map[TestBitMap]string{
-		1: "DisableTexSafe",
-		2: "IncludeTimestamp",
-		4: "DoNotCreateLineNumberMacros",
-		8: "InlineLineNumbers",
+		DisableTexSafe:              "DisableTexSafe",
+		IncludeTimestamp:            "IncludeTimestamp",
+		DoNotCreateLineNumberMacros: "DoNotCreateLineNumberMacros",
+		InlineLineNumbers:           "InlineLineNumbers",
 	}
 	_cypmrni4scegc0xh1jb4szivjd_2 = map[string]TestBitMap{
-		"DisableTexSafe":              1,
-		"IncludeTimestamp":            2,
-		"DoNotCreateLineNumberMacros": 4,
-		"InlineLineNumbers":           8,
+		"DisableTexSafe":              DisableTexSafe,
+		"IncludeTimestamp":            IncludeTimestamp,
+		"DoNotCreateLineNumberMacros": DoNotCreateLineNumberMacros,
+		"InlineLineNumbers":           InlineLineNumbers,
 	}
 )
