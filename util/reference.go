@@ -10,6 +10,8 @@ type Reference interface {
 	// In either case, generated constants are never included.
 	VisibleConstants() []Constant
 
+	DefaultValue() string
+
 	// DecodeMap returns a Name pointing to a map that will handle string -> Constant.
 	// The map wil be generated ony if the Name is used.
 	DecodeMap() Name
@@ -18,7 +20,7 @@ type Reference interface {
 	// The map wil be generated ony if the Name is used.
 	EncodeMap() Name
 
-	// LookupKey returns a BlockWriter which will execute true if key is present in the DecodeMap, and false if not.
+	// Decode returns a BlockWriter which will execute true if key is present in the DecodeMap, and false if not.
 	// false may be nil.
 	// value, exists and key are variable names.
 	// value defaults to "v", but can be "_" if this is a check the key exists.
@@ -36,6 +38,7 @@ type reference struct {
 	visibleConstants []Constant // Visible constants
 	encodeMap        Name       // constant->string map
 	decodeMap        Name       // string->constant map
+	defaultValue     string     // The default constant value
 }
 
 func NewReference(typeName string, pkg *Package, constants []Constant) Reference {
@@ -49,19 +52,28 @@ func NewReference(typeName string, pkg *Package, constants []Constant) Reference
 
 	w := GetWriter(pkg)
 
+	defaultValue := "0"
+	for _, c := range constants {
+		if c.Value() == 0 {
+			defaultValue = c.originalName
+			break
+		}
+	}
+
 	return &reference{
 		typeName:         typeName,
 		pkg:              pkg,
 		constants:        constants,
 		visibleConstants: visibleConstants,
+		defaultValue:     defaultValue,
 		// Map used for value to name
 		encodeMap: w.Var(func(n Name, w Writer) {
 			w.KeyValueSet(
 				fmt.Sprintf("%s = map[%s]string", n, typeName),
-				"%d", "%q",
+				"%s", "%q",
 				func(kv KeyValues) {
 					for _, c := range visibleConstants {
-						kv.Add(c.Value(), c.Name())
+						kv.Add(c.OriginalName(), c.Name())
 					}
 				})
 		}),
@@ -69,10 +81,10 @@ func NewReference(typeName string, pkg *Package, constants []Constant) Reference
 		decodeMap: w.Var(func(n Name, w Writer) {
 			w.KeyValueSet(
 				fmt.Sprintf("%s = map[string]%s", n, typeName),
-				"%q", "%d",
+				"%q", "%s",
 				func(kv KeyValues) {
 					for _, c := range visibleConstants {
-						kv.Add(c.Name(), c.Value())
+						kv.Add(c.Name(), c.OriginalName())
 					}
 				})
 		}),
@@ -89,6 +101,10 @@ func (r *reference) Constants() []Constant {
 // In either case, generated constants are never included.
 func (r *reference) VisibleConstants() []Constant {
 	return r.visibleConstants
+}
+
+func (r *reference) DefaultValue() string {
+	return r.defaultValue
 }
 
 func (r *reference) writer() Writer {

@@ -125,14 +125,3 @@ func (w *writer) Validate(constants []Constant) Writer {
 		}
 	})
 }
-
-// DefaultConstant will return the Constant name which maps to 0.
-// If none map to 0, e.g. a bitmap, then this returns "0"
-func DefaultConstant(constants []Constant) string {
-	for _, c := range constants {
-		if c.Value() == 0 {
-			return c.Name()
-		}
-	}
-	return "0"
-}
