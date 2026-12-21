@@ -13,41 +13,45 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 		lookupFuncName = "Lookup" + typeName
 	}
 
-	// Default value to return if no value
-	defaultValue := util.DefaultConstant(constants)
+	reference := util.NewReference(typeName, pkg, constants)
 
 	w := util.GetWriter(pkg)
-
-	// variable name for our map
-	lookupMapName := w.Var(func(n util.Name, w util.Writer) {
-		w.KeyValueSet(
-			fmt.Sprintf("%s = map[string]%s", n, typeName),
-			"%q", "%d",
-			func(kv util.KeyValues) {
-				for _, c := range constants {
-					if c.IsVisible() {
-						kv.Add(c.Name(), c.Value())
-					}
-				}
-			})
-	})
+	imports := w.Imports()
 
 	w.
 		Validate(constants).
 		Comment("%s will return the %s for the provided string.", lookupFuncName, typeName).
 		Comment("The keys this supports are those of the constant definitions.").
-		Comment("If they key does not map to a constant value, then this returns %s", defaultValue).
-		Func(lookupFuncName, []string{"key string"}, typeName, func(w util.Writer) {
-			w.If(
-				fmt.Sprintf("val, exists := %s[key]; exists", lookupMapName),
-				func(w util.Writer) {
-					w.Append("return val")
-				},
-				func(w util.Writer) {
-					w.Appendf("return %s", defaultValue)
-				},
-			)
-		})
+		Comment("If they key does not map to a constant value, then this returns %s", reference.DefaultValue()).
+		Func(lookupFuncName, []string{"key string"}, typeName,
+			util.BlockWriterOf().
+				ThenIfElse(util.BitMap,
+					func(w util.Writer) {
+						w.
+							Appendf("var r %s", typeName).
+							For(
+								fmt.Sprintf("_, s := range %s.Split(key,%q)", imports.Get("strings"), util.Separator),
+								reference.Decode("v", "e", "s",
+									func(w util.Writer) {
+										w.Append("r|=v")
+									},
+									nil,
+								),
+							).
+							RemoveLastBlank().
+							Append("return r")
+					},
+					// Lookup for just the name
+					reference.Decode("v", "e", "key",
+						func(w util.Writer) {
+							w.Append("return v")
+						},
+						func(w util.Writer) {
+							w.
+								Appendf("return %s", reference.DefaultValue())
+						}),
+				),
+		)
 
 	return nil
 }

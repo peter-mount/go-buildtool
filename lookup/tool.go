@@ -49,7 +49,7 @@ Flags:
 			Then(util.WriteFiles),
 	}
 
-	(util.TypeFlag | util.LookupFlag | util.ShowPrivateFlag).SetFlags(cmd)
+	(util.TypeFlag | util.LookupFlag | util.ShowPrivateFlag | util.BitMapFlag | util.SeparatorFlag).SetFlags(cmd)
 
 	return cmd
 }
