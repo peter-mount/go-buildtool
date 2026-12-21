@@ -23,7 +23,11 @@ func ToolName() string {
 // GeneratedFileName returns a suitable filename for the type.
 // It's formed as typeName_commandName.go
 func GeneratedFileName(typeName string) string {
-	return fmt.Sprintf("%s_%s.go", strings.ToLower(typeName), commandName)
+	suffix := commandName
+	if suffix == "stringer" {
+		suffix = "string"
+	}
+	return fmt.Sprintf("%s_%s.go", strings.ToLower(typeName), suffix)
 }
 
 // ConfigureTool configures to the specified tool which is executing.
