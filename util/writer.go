@@ -74,7 +74,11 @@ type Writer interface {
 
 	BlockWhen(p bool, name, open, close string, f BlockWriter) Writer
 
+	Use(f BlockWriter) Writer
+
 	When(p bool, f BlockWriter) Writer
+
+	For(cond string, f BlockWriter) Writer
 
 	If(cond string, true, false BlockWriter) Writer
 
@@ -93,6 +97,49 @@ type Writer interface {
 }
 
 type BlockWriter func(w Writer)
+
+func BlockWriterOf(b ...BlockWriter) BlockWriter {
+	switch len(b) {
+	case 0:
+		return nil
+	case 1:
+		return b[0]
+	default:
+		var a BlockWriter
+		for _, e := range b {
+			a = a.Then(e)
+		}
+		return a
+	}
+}
+
+func (a BlockWriter) Then(b BlockWriter) BlockWriter {
+	switch {
+	case a == nil:
+		return b
+	case b == nil:
+		return a
+	default:
+		return func(w Writer) {
+			a(w)
+			b(w)
+		}
+	}
+}
+
+func (a BlockWriter) ThenIf(p bool, b BlockWriter) BlockWriter {
+	if p {
+		return a.Then(b)
+	}
+	return a
+}
+
+func (a BlockWriter) ThenIfElse(p bool, t, f BlockWriter) BlockWriter {
+	if p {
+		return a.Then(t)
+	}
+	return a.Then(f)
+}
 
 type writer struct {
 	pkg       *Package
@@ -246,6 +293,11 @@ func (w *writer) BlankLine() Writer {
 	return w.RemoveLastBlank().Append("")
 }
 
+func (w *writer) Use(f BlockWriter) Writer {
+	f(w)
+	return w
+}
+
 func (w *writer) When(p bool, f BlockWriter) Writer {
 	if p {
 		f(w)
@@ -309,6 +361,10 @@ func (w *writer) Block(name, open, close string, f BlockWriter) Writer {
 		RemoveLastBlank().
 		Append(close).
 		BlankLine()
+}
+
+func (w *writer) For(cond string, f BlockWriter) Writer {
+	return w.Block("for "+cond, "{", "}", f)
 }
 
 func (w *writer) If(cond string, true, false BlockWriter) Writer {

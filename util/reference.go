@@ -1,0 +1,144 @@
+package util
+
+import (
+	"fmt"
+)
+
+type Reference interface {
+	// VisibleConstants is a slice of constants for a type which should be used.
+	// This is filtered so non-public constants are excluded, unless --show-private is set.
+	// In either case, generated constants are never included.
+	VisibleConstants() []Constant
+
+	// DecodeMap returns a Name pointing to a map that will handle string -> Constant.
+	// The map wil be generated ony if the Name is used.
+	DecodeMap() Name
+
+	// EncodeMap returns a Name pointing to a map that will handle Constant -> string.
+	// The map wil be generated ony if the Name is used.
+	EncodeMap() Name
+
+	// LookupKey returns a BlockWriter which will execute true if key is present in the DecodeMap, and false if not.
+	// false may be nil.
+	// value, exists and key are variable names.
+	// value defaults to "v", but can be "_" if this is a check the key exists.
+	// exists defaults to "e". It cannot be "_".
+	// key defaults to "s" but can include any conversion to a string, e.g. "string(b)"
+	Decode(value, exists, key string, true, false BlockWriter) BlockWriter
+
+	Encode(value, exists, key string, true, false BlockWriter) BlockWriter
+}
+
+type reference struct {
+	typeName         string     // type name
+	pkg              *Package   // Package containing type
+	constants        []Constant // All constants
+	visibleConstants []Constant // Visible constants
+	encodeMap        Name       // constant->string map
+	decodeMap        Name       // string->constant map
+}
+
+func NewReference(typeName string, pkg *Package, constants []Constant) Reference {
+
+	var visibleConstants []Constant
+	for _, c := range constants {
+		if c.IsVisible() {
+			visibleConstants = append(visibleConstants, c)
+		}
+	}
+
+	w := GetWriter(pkg)
+
+	return &reference{
+		typeName:         typeName,
+		pkg:              pkg,
+		constants:        constants,
+		visibleConstants: visibleConstants,
+		// Map used for value to name
+		encodeMap: w.Var(func(n Name, w Writer) {
+			w.KeyValueSet(
+				fmt.Sprintf("%s = map[%s]string", n, typeName),
+				"%d", "%q",
+				func(kv KeyValues) {
+					for _, c := range visibleConstants {
+						kv.Add(c.Value(), c.Name())
+					}
+				})
+		}),
+		// Map used for string to value
+		decodeMap: w.Var(func(n Name, w Writer) {
+			w.KeyValueSet(
+				fmt.Sprintf("%s = map[string]%s", n, typeName),
+				"%q", "%d",
+				func(kv KeyValues) {
+					for _, c := range visibleConstants {
+						kv.Add(c.Name(), c.Value())
+					}
+				})
+		}),
+	}
+}
+
+// Constants is the raw slice of constants for a type
+func (r *reference) Constants() []Constant {
+	return r.constants
+}
+
+// VisibleConstants is a slice of constants for a type which should be used.
+// This is filtered so non-public constants are excluded, unless --show-private is set.
+// In either case, generated constants are never included.
+func (r *reference) VisibleConstants() []Constant {
+	return r.visibleConstants
+}
+
+func (r *reference) writer() Writer {
+	return GetWriter(r.pkg)
+}
+
+// DecodeMap returns a Name pointing to a map that will handle string -> Constant.
+// The map wil be generated ony if the Name is used.
+func (r *reference) DecodeMap() Name {
+	return r.decodeMap
+}
+
+// EncodeMap returns a Name pointing to a map that will handle Constant -> string.
+// The map wil be generated ony if the Name is used.
+func (r *reference) EncodeMap() Name {
+	return r.encodeMap
+}
+
+func (r *reference) Decode(value, exists, key string, true, false BlockWriter) BlockWriter {
+	if value == "" {
+		value = "v"
+	}
+	if exists == "" {
+		exists = "e"
+	}
+	if key == "" {
+		key = "s"
+	}
+	if exists == "_" || key == "_" {
+		panic("invalid variable names")
+	}
+	return func(w Writer) {
+		w.If(fmt.Sprintf("%s, %s := %s[%s]; %s", value, exists, r.DecodeMap(), key, exists), true, false)
+	}
+}
+
+func (r *reference) Encode(value, exists, key string, true, false BlockWriter) BlockWriter {
+	if value == "" {
+		value = "v"
+	}
+	if exists == "" {
+		exists = "e"
+	}
+	if key == "" {
+		key = "s"
+	}
+	if exists == "_" || key == "_" {
+		panic("invalid variable names")
+	}
+	return func(w Writer) {
+		w.If(fmt.Sprintf("%s, %s := %s[%s]; %s", value, exists, r.EncodeMap(), key, exists), true, false)
+	}
+}

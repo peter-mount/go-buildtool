@@ -28,9 +28,9 @@ func _() {
 func (a *TestSequential) MarshalJSON() ([]byte, error) {
 	if v, e := _oha678m98xuq0xh1jb4szivjd_1[*a]; e {
 		return json.Marshal(v)
+	} else {
+		return json.Marshal(nil)
 	}
-
-	return json.Marshal(nil)
 }
 
 func (a *TestSequential) MarshalText() ([]byte, error) {
@@ -54,9 +54,9 @@ func (a TestSequential) MarshalYAML() (interface{}, error) {
 func (a TestSequential) MarshalXML(enc *xml.Encoder, start xml.StartElement) error {
 	if v, e := _oha678m98xuq0xh1jb4szivjd_1[a]; e {
 		return enc.EncodeElement(v, start)
+	} else {
+		return enc.Encode(nil)
 	}
-
-	return enc.Encode(nil)
 }
 
 func (a *TestSequential) UnmarshalJSON(b []byte) error {
@@ -104,9 +104,7 @@ func (a *TestSequential) UnmarshalXMLAttr(attr xml.Attr) error {
 
 func (a *TestSequential) UnmarshalYAML(n *yaml.Node) error {
 	if n.Kind == yaml.ScalarNode {
-		if f, e := _oha678m98xuq0xh1jb4szivjd_2[n.Value]; e {
-			*a = f
-		}
+		return a._oha678m98xuq0xh1jb4szivjd_3(n.Value)
 	}
 	return nil
 }
@@ -119,16 +117,6 @@ func (a *TestSequential) _oha678m98xuq0xh1jb4szivjd_3(b string) error {
 }
 
 var (
-	_oha678m98xuq0xh1jb4szivjd_2 = map[string]TestSequential{
-		"Unknown":    1,
-		"Whitespace": 2,
-		"GoType":     3,
-		"String":     4,
-		"Macro":      5,
-		"Paren":      6,
-		"Brace":      7,
-		"Brack":      8,
-	}
 	_oha678m98xuq0xh1jb4szivjd_1 = map[TestSequential]string{
 		1: "Unknown",
 		2: "Whitespace",
@@ -138,5 +126,15 @@ var (
 		6: "Paren",
 		7: "Brace",
 		8: "Brack",
+	}
+	_oha678m98xuq0xh1jb4szivjd_2 = map[string]TestSequential{
+		"Unknown":    1,
+		"Whitespace": 2,
+		"GoType":     3,
+		"String":     4,
+		"Macro":      5,
+		"Paren":      6,
+		"Brace":      7,
+		"Brack":      8,
 	}
 )

@@ -22,7 +22,7 @@ func init() {
 	typeScopes = make(map[string]*typeScope)
 }
 
-// ForType calls a functin with the internal state set to a specific typeName.
+// ForType calls a function with the internal state set to a specific typeName.
 // Whenever the generator operates against a Type, it MUST wrap the content with this to ensure content goes in the
 // correct place.
 func ForType(typeName string, f func() error) error {
