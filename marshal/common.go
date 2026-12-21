@@ -29,31 +29,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 	w := util.GetWriter(pkg)
 	imports := w.Imports()
 
-	decodeMap := w.Var(func(n util.Name, w util.Writer) {
-		w.KeyValueSet(
-			fmt.Sprintf("%s = map[string]%s", n, typeName),
-			"%q", "%d",
-			func(kv util.KeyValues) {
-				for _, c := range constants {
-					if c.IsVisible() {
-						kv.Add(c.Name(), c.Value())
-					}
-				}
-			})
-	})
-
-	encodeMap := w.Var(func(n util.Name, w util.Writer) {
-		w.KeyValueSet(
-			fmt.Sprintf("%s = map[%s]string", n, typeName),
-			"%d", "%q",
-			func(kv util.KeyValues) {
-				for _, c := range constants {
-					if c.IsVisible() {
-						kv.Add(c.Value(), c.Name())
-					}
-				}
-			})
-	})
+	reference := util.NewReference(typeName, pkg, constants)
 
 	// variable when in bitmap mode for the "|" when
 	//separator := util.NewVariable()
@@ -64,25 +40,23 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 			typeDef+n.String(),
 			[]string{"b string"},
 			errorReturn,
-			func(w util.Writer) {
-				if util.BitMap {
-					w.
-						Block(
-							fmt.Sprintf("for _, s := range %s.Split(b,\"|\")", imports.Get("strings")),
-							"{", "}", func(w util.Writer) {
-								w.If("f, e := "+decodeMap.String()+"[s]; e", func(w util.Writer) {
-									w.Appendf("*a |= f")
-								}, nil)
-							})
-				} else {
-					w.If("f, e := "+decodeMap.String()+"[b]; e", func(w util.Writer) {
+			util.BlockWriterOf().
+				ThenIfElse(util.BitMap,
+					func(w util.Writer) {
+						w.For(fmt.Sprintf("_, s := range %s.Split(b,\"|\")", imports.Get("strings")),
+							reference.Decode("f", "e", "s", func(w util.Writer) {
+								w.Appendf("*a |= f")
+							}, nil))
+					},
+					reference.Decode("f", "e", "b", func(w util.Writer) {
 						w.Appendf("*a = f")
-					}, nil)
-				}
-				w.
-					RemoveLastBlank().
-					Append("return nil")
-			})
+					}, nil),
+				).
+				Then(func(w util.Writer) {
+					w.
+						RemoveLastBlank().
+						Append("return nil")
+				}))
 	})
 
 	// YAML helper for BitMode only
@@ -96,15 +70,15 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 			func(w util.Writer) {
 				w.
 					Appendf("if k := n.Kind; k == %s.ScalarNode {", imports.Get(yamlPackage)).
-					Indent(func(w util.Writer) {
-						w.If("f, e := "+decodeMap.String()+"[n.Value]; e", func(w util.Writer) {
+					Indent(
+						reference.Decode("f", "e", "n.Value", func(w util.Writer) {
 							w.Appendf("*a |= f")
-						}, nil)
-					}).
+						}, nil),
+					).
 					RemoveLastBlank().
 					Appendf("} else if k == %s.SequenceNode {", imports.Get(yamlPackage)).
 					Indent(func(w util.Writer) {
-						w.Block("for _, c := range n.Content", "{", "}", func(w util.Writer) {
+						w.For("_, c := range n.Content", func(w util.Writer) {
 							w.If(
 								fmt.Sprintf("err := a.%s(c); err != nil", n),
 								func(w util.Writer) {
@@ -141,35 +115,38 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 			typeDef+"MarshalJSON",
 			nil,
 			byteErrorReturn,
-			func(w util.Writer) {
-				if util.BitMap {
-					w.
-						Append("var s []string").
-						Block("for f := range a.AllSet()", "{", "}", func(w util.Writer) {
-							w.If("v, e := "+encodeMap.String()+"[f]; e", func(w util.Writer) {
-								w.Appendf("s = append(s, v)")
-							}, nil)
-						}).
-						Switch("len(s)", func(w util.Writer) {
-							w.
-								Case("0", func(w util.Writer) {
-									w.Append("return []byte(\"null\"), nil")
-								}).
-								Case("1", func(w util.Writer) {
-									w.Appendf("return %s.Marshal(&s[0])", imports.Get(jsonPackage))
-								}).
-								Default(func(w util.Writer) {
-									w.Appendf("return %s.Marshal(s)", imports.Get(jsonPackage))
-								})
-						})
-				} else {
-					w.
-						If("v, e := "+encodeMap.String()+"[*a]; e", func(w util.Writer) {
+			util.BlockWriterOf().
+				ThenIfElse(util.BitMap,
+					func(w util.Writer) {
+						w.
+							Append("var s []string").
+							For("f := range a.AllSet()",
+								reference.Encode("v", "e", "f", func(w util.Writer) {
+									w.Appendf("s = append(s, v)")
+								}, nil),
+							).
+							Switch("len(s)", func(w util.Writer) {
+								w.
+									Case("0", func(w util.Writer) {
+										w.Append("return []byte(\"null\"), nil")
+									}).
+									Case("1", func(w util.Writer) {
+										w.Appendf("return %s.Marshal(&s[0])", imports.Get(jsonPackage))
+									}).
+									Default(func(w util.Writer) {
+										w.Appendf("return %s.Marshal(s)", imports.Get(jsonPackage))
+									})
+							})
+					},
+					reference.Encode("v", "e", "*a",
+						func(w util.Writer) {
 							w.Appendf("return %s.Marshal(v)", imports.Get(jsonPackage))
-						}, nil).
-						Appendf("return %s.Marshal(nil)", imports.Get(jsonPackage))
-				}
-			}).
+						},
+						func(w util.Writer) {
+							w.Appendf("return %s.Marshal(nil)", imports.Get(jsonPackage))
+						}),
+				),
+		).
 		//
 		// Generic Text
 		//
@@ -180,25 +157,27 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 			byteErrorReturn,
 			func(w util.Writer) {
 				w.
-					If("a != nil", func(w util.Writer) {
-						if util.BitMap {
-							w.
-								Append("var s []string").
-								Block("for f := range a.AllSet()", "{", "}", func(w util.Writer) {
-									w.If("v, e := "+encodeMap.String()+"[f]; e", func(w util.Writer) {
-										w.Appendf("s = append(s, v)")
-									}, nil)
-								}).
-								If("len(s) > 0", func(w util.Writer) {
-									w.Appendf("return []byte(%s.Join(s, \",\")), nil", imports.Get(stringsPackage))
-								}, nil)
-						} else {
-							w.If("v, e := "+encodeMap.String()+"[*a]; e", func(w util.Writer) {
-								w.Append("return []byte(v), nil")
-							}, nil)
-						}
-					}, nil)
-				w.Append("return []byte{}, nil")
+					If("a != nil",
+						util.BlockWriterOf().
+							ThenIfElse(util.BitMap,
+								// Handle bitmap
+								func(w util.Writer) {
+									w.
+										Append("var s []string").
+										For("f := range a.AllSet()",
+											reference.Encode("v", "e", "f", func(w util.Writer) {
+												w.Appendf("s = append(s, v)")
+											}, nil)).
+										If("len(s) > 0", func(w util.Writer) {
+											w.Appendf("return []byte(%s.Join(s, \",\")), nil", imports.Get(stringsPackage))
+										}, nil)
+								},
+								// Normal
+								reference.Encode("v", "e", "*a", func(w util.Writer) {
+									w.Append("return []byte(v), nil")
+								}, nil)),
+						nil).
+					Append("return []byte{}, nil")
 			}).
 		//
 		// YAML
@@ -208,34 +187,37 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 			"(a "+typeName+") MarshalYAML",
 			nil,
 			interfaceErrorReturn,
-			func(w util.Writer) {
-				if util.BitMap {
-					w.
-						Append("var s []string").
-						Block("for f := range a.AllSet()", "{", "}", func(w util.Writer) {
-							w.If("v, e := "+encodeMap.String()+"[f]; e", func(w util.Writer) {
-								w.Appendf("s = append(s, v)")
-							}, nil)
-						}).
-						Switch("len(s)", func(w util.Writer) {
-							w.
-								Case("0", func(w util.Writer) {
-									w.Append("return nil, nil")
-								}).
-								Case("1", func(w util.Writer) {
-									w.Append("return s[0], nil")
-								}).
-								Default(func(w util.Writer) {
-									w.Append("return s, nil")
-								})
-						})
-				} else {
-					w.If("v, e := "+encodeMap.String()+"[a]; e", func(w util.Writer) {
+			util.BlockWriterOf().
+				ThenIfElse(util.BitMap,
+					// Handle bitmap
+					func(w util.Writer) {
+						w.
+							Append("var s []string").
+							For("f := range a.AllSet()",
+								reference.Encode("v", "e", "f", func(w util.Writer) {
+									w.Appendf("s = append(s, v)")
+								}, nil)).
+							Switch("len(s)", func(w util.Writer) {
+								w.
+									Case("0", func(w util.Writer) {
+										w.Append("return nil, nil")
+									}).
+									Case("1", func(w util.Writer) {
+										w.Append("return s[0], nil")
+									}).
+									Default(func(w util.Writer) {
+										w.Append("return s, nil")
+									})
+							})
+					},
+					// Handle standard
+					reference.Encode("v", "e", "a", func(w util.Writer) {
 						w.Append("return v, nil")
-					}, nil)
-				}
-				w.Append("return \"\", nil")
-			}).
+					}, nil)).
+				Then(func(w util.Writer) {
+					w.Append("return \"\", nil")
+				}),
+		).
 		//
 		// XML
 		//
@@ -256,22 +238,22 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 				// --bitmap will marshal as zero or more elements, one for each bit set
 				case util.BitMap:
 					w.
-						Block("for f := range a.AllSet()", "{", "}", func(w util.Writer) {
-							w.If("v,e := "+encodeMap.String()+"[f]; e", func(w util.Writer) {
+						For("f := range a.AllSet()",
+							reference.Encode("v", "e", "f", func(w util.Writer) {
 								w.If("err := enc.EncodeElement(v, start); err != nil", func(w util.Writer) {
 									w.Append("return err")
 								}, nil)
-							}, nil)
-						}).
+							}, nil),
+						).
 						Append("return enc.Encode(nil)")
 
 				// Element if a valid value, or none if not valid
 				default:
-					w.
-						If("v, e := "+encodeMap.String()+"[a]; e", func(w util.Writer) {
-							w.Append("return enc.EncodeElement(v, start)")
-						}, nil).
-						Append("return enc.Encode(nil)")
+					w.Use(reference.Encode("v", "e", "a", func(w util.Writer) {
+						w.Append("return enc.EncodeElement(v, start)")
+					}, func(w util.Writer) {
+						w.Append("return enc.Encode(nil)")
+					}))
 				}
 			}).
 		//
@@ -297,20 +279,20 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 					nil).
 				Switch("v := val.(type)", func(w util.Writer) {
 					w.
-						Case("string", func(w util.Writer) {
-							w.If("f, e := "+decodeMap.String()+"[v]; e", func(w util.Writer) {
+						Case("string",
+							reference.Decode("f", "e", "v", func(w util.Writer) {
 								w.Appendf("*a = f")
-							}, nil)
-						}).
+							}, nil),
+						).
 						CaseWhen(util.BitMap, "[]interface{}", func(w util.Writer) {
-							w.Block("for _, elem := range v", "{", "}", func(w util.Writer) {
+							w.For("_, elem := range v", func(w util.Writer) {
 								w.Switch("s := elem.(type)", func(w util.Writer) {
 									w.
-										Case("string", func(w util.Writer) {
-											w.If("f, e := "+decodeMap.String()+"[s]; e", func(w util.Writer) {
+										Case("string",
+											reference.Decode("f", "e", "s", func(w util.Writer) {
 												w.Appendf("*a |= f")
-											}, nil)
-										}).
+											}, nil),
+										).
 										Case("float64", func(w util.Writer) {
 											w.Appendf("*a |= %s(s)", typeName)
 										}).
@@ -359,14 +341,16 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 								w.Append("return err")
 							}, nil).
 						RemoveLastBlank().
-						If("f, e := "+decodeMap.String()+"[s]; e", func(w util.Writer) {
-							// --bitmap simply or's the result, otherwise set the result
-							if util.BitMap {
-								w.Appendf("*a |= f")
-							} else {
-								w.Appendf("*a = f")
-							}
-						}, nil).
+						Use(reference.Decode("f", "e", "s",
+							func(w util.Writer) {
+								// --bitmap simply or's the result, otherwise set the result
+								if util.BitMap {
+									w.Appendf("*a |= f")
+								} else {
+									w.Appendf("*a = f")
+								}
+							}, nil),
+						).
 						RemoveLastBlank().
 						Append("return nil")
 				}
@@ -407,11 +391,15 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 					// YAML in normal mode just looks up the value.
 					w.
 						If(fmt.Sprintf("n.Kind == %s.ScalarNode", imports.Get(yamlPackage)),
+							//reference.Decode("f", "e", "n.Value", func(w util.Writer) {
+							//	w.Append("*a = f")
+							//}, nil),
+							//nil).
+							//If(fmt.Sprintf("n.Kind == %s.ScalarNode", imports.Get(yamlPackage)),
 							func(w util.Writer) {
-								w.If("f, e := "+decodeMap.String()+"[n.Value]; e", func(w util.Writer) {
-									w.Append("*a = f")
-								}, nil)
-							}, nil).
+								w.Appendf("return a.%s(n.Value)", textUnmarshal)
+							},
+							nil).
 						RemoveLastBlank().
 						Append("return nil")
 				}
