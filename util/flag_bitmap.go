@@ -25,6 +25,7 @@ func _() {
 	_ = x[MarshalFlag-4096]
 	_ = x[UnmarshalFlag-8192]
 	_ = x[BitMapFlag-16384]
+	_ = x[SeparatorFlag-32768]
 }
 
 // Is returns true if this Flag has the required bits set.
@@ -71,10 +72,10 @@ func (a Flag) AllSet() iter.Seq[Flag] {
 
 const (
 	// Bit mask of all bits which have a public constant defined
-	_fa9g2qy920ezfyr9ey446l2sc_1 = Flag(32767)
+	_fa9g2qy920ezfyr9ey446l2sc_1 = Flag(65535)
 )
 
 var (
 	// The bits which have a public constant defined
-	_fa9g2qy920ezfyr9ey446l2sc_2 = [...]Flag{1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384}
+	_fa9g2qy920ezfyr9ey446l2sc_2 = [...]Flag{1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768}
 )

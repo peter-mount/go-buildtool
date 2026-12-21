@@ -43,7 +43,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 			util.BlockWriterOf().
 				ThenIfElse(util.BitMap,
 					func(w util.Writer) {
-						w.For(fmt.Sprintf("_, s := range %s.Split(b,\"|\")", imports.Get("strings")),
+						w.For(fmt.Sprintf("_, s := range %s.Split(b,%q)", imports.Get("strings"), util.Separator),
 							reference.Decode("f", "e", "s", func(w util.Writer) {
 								w.Appendf("*a |= f")
 							}, nil))
@@ -169,7 +169,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 												w.Appendf("s = append(s, v)")
 											}, nil)).
 										If("len(s) > 0", func(w util.Writer) {
-											w.Appendf("return []byte(%s.Join(s, \",\")), nil", imports.Get(stringsPackage))
+											w.Appendf("return []byte(%s.Join(s, %q)), nil", imports.Get(stringsPackage), util.Separator)
 										}, nil)
 								},
 								// Normal

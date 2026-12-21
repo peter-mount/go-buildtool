@@ -35,7 +35,7 @@ Options:
 			Then(util.WriteFiles),
 	}
 
-	(util.TypeFlag | util.ShowPrivateFlag | util.FileFormatsFlag | util.MarshalFlag | util.UnmarshalFlag | util.BitMapFlag).SetFlags(cmd)
+	(util.TypeFlag | util.ShowPrivateFlag | util.FileFormatsFlag | util.MarshalFlag | util.UnmarshalFlag | util.BitMapFlag | util.SeparatorFlag).SetFlags(cmd)
 
 	// We need at least one file type declared
 	util.FileFormatsFlag.MarkFlagsOneRequired(cmd)

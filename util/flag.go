@@ -93,6 +93,9 @@ func (f Flag) SetFlags(cmd *cobra.Command) {
 		case BitMapFlag:
 			flag.bool(flags, &BitMap, false, "Type is a bitmap")
 
+		case SeparatorFlag:
+			flag.string(flags, &Separator, "|", "Separator character of values when --bitmap")
+
 		default:
 		}
 	}
@@ -147,6 +150,9 @@ const (
 
 	// BitMapFlag indicate type is a bitmap rather than sequential
 	BitMapFlag
+
+	// SeparatorFlag indicate the type of separator between constants in a bitmap
+	SeparatorFlag
 )
 
 const (
@@ -174,6 +180,7 @@ var (
 		MarshalFlag:      "marshal",
 		UnmarshalFlag:    "unmarshal",
 		BitMapFlag:       "bitmap",
+		SeparatorFlag:    "separator",
 	}
 )
 
@@ -193,4 +200,5 @@ var (
 	Marshal      bool     // Marshal methods
 	Unmarshal    bool     // Unmarshal methods
 	BitMap       bool     // Type is a bitmap
+	Separator    string   // Separator between bitmap values
 )

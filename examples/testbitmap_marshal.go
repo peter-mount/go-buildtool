@@ -49,7 +49,7 @@ func (a *TestBitMap) MarshalText() ([]byte, error) {
 		}
 
 		if len(s) > 0 {
-			return []byte(strings.Join(s, ",")), nil
+			return []byte(strings.Join(s, "|")), nil
 		}
 	}
 
