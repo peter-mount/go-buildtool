@@ -14,7 +14,16 @@ import (
 
 type writers struct {
 	dir     string
-	writers []Writer
+	writers map[string]Writer
+}
+
+func newWriters(dir string) {
+	if currentWriters == nil {
+		currentWriters = &writers{
+			dir:     dir,
+			writers: make(map[string]Writer),
+		}
+	}
 }
 
 func (p *writers) block() {}
@@ -25,8 +34,8 @@ func WriteFiles(_ *cobra.Command, _ []string) error {
 }
 
 func (p *writers) Write() error {
-	for _, w := range p.writers {
-		if err := w.write(); err != nil {
+	for typeName, w := range p.writers {
+		if err := ForType(typeName, w.write); err != nil {
 			return err
 		}
 	}
@@ -35,8 +44,6 @@ func (p *writers) Write() error {
 }
 
 type Writer interface {
-	Imports() Imports
-
 	BlankLine() Writer
 
 	Comment(string, ...any) Writer
@@ -48,19 +55,6 @@ type Writer interface {
 	Func(name string, args []string, ret string, f BlockWriter) Writer
 
 	FuncWhen(p bool, name string, args []string, ret string, f BlockWriter) Writer
-
-	// Const declares a NameWriter to call when generating constants if Name is referenced somewhere
-	Const(NameWriter) Name
-
-	// Var declares a NameWriter to call when generating variables if Name is referenced somewhere
-	Var(NameWriter) Name
-
-	// GenFunc declares a NameWriter to call if Name is referenced somewhere.
-	// This is specifically used for functions to generate only when they are used.
-	GenFunc(NameWriter) Name
-
-	// Used by Reference
-	addFunc(n Name, f NameWriter)
 
 	Block(name, open, close string, f BlockWriter) Writer
 
@@ -137,34 +131,24 @@ type writer struct {
 	filename    string   // filename being created
 	lines       []string // generated lines
 	packageName string   // package name
-	imports     Imports  // required imports
-	constants   NameSet  // Constants to generate
-	variables   NameSet  // Variables to generate
-	functions   NameSet  // Generated functions which are internal
 	prefix      string   // prefix prepended to a line
 }
 
-func GetWriter(pkg *Package) Writer {
+func newWriter(pkg *Package) {
 	if currentWriters == nil {
 		panic("NewWriters must be called first")
-	}
-
-	if currentScope.writer != nil {
-		return currentScope.writer
 	}
 
 	currentScope.writer = &writer{
 		packageName: pkg.Name,
 		filename:    filepath.Join(currentWriters.dir, GeneratedFileName(currentScope.typeName)),
-		imports:     NewImports(),
-		constants:   NewNameSet(),
-		variables:   NewNameSet(),
-		functions:   NewNameSet(),
 	}
 
 	// Add to the final write queue
-	currentWriters.writers = append(currentWriters.writers, currentScope.writer)
+	currentWriters.writers[currentScope.typeName] = currentScope.writer
+}
 
+func GetWriter() Writer {
 	return currentScope.writer
 }
 
@@ -180,23 +164,8 @@ func (w *writer) write() error {
 		"",
 	}
 
-	// Insert any package imports
-	if !w.imports.IsEmpty() {
-		lines = append(lines, "import (")
-		for path, alias := range w.imports.Imports() {
-			line := `"` + path + `"`
-			if alias != "" {
-				line = alias + " " + line
-			}
-			lines = append(lines, "\t"+line)
-		}
-		lines = append(lines, ")", "")
-	}
-
-	// Now generate any constants and variables
-	w.genFunc()
-	w.genVars("const", w.constants)
-	w.genVars("var", w.variables)
+	lines = GetImports().append(lines)
+	GetReference().write(w)
 
 	// Now append the actual code
 	lines = append(lines, w.lines...)
@@ -225,26 +194,6 @@ func (w *writer) write() error {
 		err = os.WriteFile(w.filename, b, 0644)
 	}
 	return err
-}
-
-func (w *writer) genFunc() {
-	for n, f := range w.functions.ReferencedHandlers() {
-		f(n, w)
-	}
-}
-
-func (w *writer) genVars(varType string, set NameSet) {
-	if set.HasReferences() {
-		w.Block(varType, "(", ")", func(w Writer) {
-			for n, f := range set.ReferencedHandlers() {
-				f(n, w)
-			}
-		})
-	}
-}
-
-func (w *writer) Imports() Imports {
-	return w.imports
 }
 
 func (w *writer) Append(s string) Writer {
@@ -317,28 +266,6 @@ func (w *writer) Func(name string, args []string, ret string, f BlockWriter) Wri
 		s = append(s, " ", ret)
 	}
 	return w.Block(strings.Join(s, ""), "{", "}", f)
-}
-
-func (w *writer) Const(f NameWriter) Name {
-	return w.addName(w.constants, f)
-}
-
-func (w *writer) Var(f NameWriter) Name {
-	return w.addName(w.variables, f)
-}
-
-func (w *writer) GenFunc(f NameWriter) Name {
-	return w.addName(w.functions, f)
-}
-
-func (w *writer) addName(s NameSet, f NameWriter) Name {
-	n := NewName(currentScope.newIdent)
-	s.Add(n, f)
-	return n
-}
-
-func (w *writer) addFunc(n Name, f NameWriter) {
-	w.functions.Add(n, f)
 }
 
 func (w *writer) BlockWhen(p bool, name, open, close string, f BlockWriter) Writer {

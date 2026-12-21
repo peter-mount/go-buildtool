@@ -8,11 +8,9 @@ import (
 const (
 	errorsPackage        = "errors"
 	jsonPackage          = "encoding/json"
-	reflectPackage       = "reflect"
 	stringsPackage       = "strings"
 	xmlPackage           = "encoding/xml"
 	yamlPackage          = "gopkg.in/yaml.v3"
-	byteReturn           = "[]byte"
 	byteErrorReturn      = "([]byte, error)"
 	errorReturn          = "error"
 	interfaceErrorReturn = "(interface{}, error)"
@@ -22,21 +20,17 @@ var (
 	byteArgs = []string{"b []byte"}
 )
 
-func generate(pkg *util.Package, typeName string, constants []util.Constant) error {
+func generate(typeName string) error {
 
 	typeDef := "(a *" + typeName + ") "
 
-	w := util.GetWriter(pkg)
-	imports := w.Imports()
-
-	reference := util.NewReference(typeName, pkg, constants)
+	reference := util.GetReference()
 	reference.ValidateConstants()
 
-	// variable when in bitmap mode for the "|" when
-	//separator := util.NewVariable()
+	imports := util.GetImports()
 
 	// common unmarshal method of a string to type
-	textUnmarshal := w.GenFunc(func(n util.Name, w util.Writer) {
+	textUnmarshal := reference.GenFunc(func(n util.Name, w util.Writer) {
 		w.Func(
 			typeDef+n.String(),
 			[]string{"b string"},
@@ -63,7 +57,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 	// YAML helper for BitMode only
 	// if a scalar and a valid value then or the value to the result.
 	// if a sequence then recurse into each child, so we collect every possible result
-	yamlUnmarshal := w.GenFunc(func(n util.Name, w util.Writer) {
+	yamlUnmarshal := reference.GenFunc(func(n util.Name, w util.Writer) {
 		w.Func(
 			typeDef+n.String(),
 			[]string{fmt.Sprintf("n *%s.Node", imports.Get(yamlPackage))},
@@ -94,17 +88,17 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 	})
 
 	// error for unsupported xml modes
-	xmlElementUnsupportedError := w.Var(func(n util.Name, w util.Writer) {
+	xmlElementUnsupportedError := reference.Var(func(n util.Name, w util.Writer) {
 		w.Appendf("%s= %s.New(\"elements not supported for %s\")", n, imports.Get(errorsPackage), typeName)
 	})
-	xmlAttributeUnsupportedError := w.Var(func(n util.Name, w util.Writer) {
+	xmlAttributeUnsupportedError := reference.Var(func(n util.Name, w util.Writer) {
 		w.Appendf("%s= %s.New(\"xml attributes not supported for %s\")", n, imports.Get(errorsPackage), typeName)
 	})
 
 	// we need to implement XML methods for any of these three states
 	useXml := util.Xml || util.XmlElement || util.XmlAttr
 
-	w.
+	util.GetWriter().
 		//
 		// Marshal methods
 		//

@@ -85,15 +85,21 @@ func Test_imports_Get(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			i := NewImports()
+			_ = ForType("dummy", func() error {
+				newImports()
 
-			for _, path := range tt.paths {
-				_ = i.Get(path)
-			}
+				i := GetImports()
 
-			if got := i.Get(tt.path); got != tt.want {
-				t.Errorf("Get() got %q, expected %q", got, tt.want)
-			}
+				for _, path := range tt.paths {
+					_ = i.Get(path)
+				}
+
+				if got := i.Get(tt.path); got != tt.want {
+					t.Errorf("Get() got %q, expected %q", got, tt.want)
+				}
+
+				return nil
+			})
 		})
 	}
 }

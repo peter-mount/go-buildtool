@@ -57,7 +57,7 @@ func ConfigureTool(cmd *cobra.Command, patterns []string) error {
 	toolId = SimpleHash(a...)
 
 	// ensure we have a writers available
-	currentWriters = &writers{dir: pattern}
+	newWriters(pattern)
 
 	// If neither --marshal nor --unmarshal are set, then imply we want both
 	if !Marshal && !Unmarshal {

@@ -5,7 +5,7 @@ import (
 	"github.com/peter-mount/go-buildtool/util"
 )
 
-func generate(pkg *util.Package, typeName string, constants []util.Constant) error {
+func generate(typeName string) error {
 
 	// Function to generate, either use the provided function name or use a default one
 	lookupFuncName := util.Lookup
@@ -13,13 +13,12 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 		lookupFuncName = "Lookup" + typeName
 	}
 
-	reference := util.NewReference(typeName, pkg, constants)
+	reference := util.GetReference()
 	reference.ValidateConstants()
 
-	w := util.GetWriter(pkg)
-	imports := w.Imports()
+	imports := util.GetImports()
 
-	w.
+	util.GetWriter().
 		Comment("%s will return the %s for the provided string.", lookupFuncName, typeName).
 		Comment("The keys this supports are those of the constant definitions.").
 		Comment("If they key does not map to a constant value, then this returns %s", reference.DefaultValue()).

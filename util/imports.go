@@ -41,6 +41,8 @@ type Imports interface {
 	// Imports returns an iterator of (path,alias) pairs, ordered by path.
 	// If alias is "" then the path is used as-is, otherwise it is the alias used.
 	Imports() iter.Seq2[string, string]
+
+	append(lines []string) []string
 }
 
 type imports struct {
@@ -48,12 +50,16 @@ type imports struct {
 	aliases  map[string]string // map of aliases to path. "" means reserved
 }
 
-// NewImports returns a new Imports
-func NewImports() Imports {
-	return &imports{
+// newImports returns a new Imports
+func newImports() {
+	currentScope.imports = &imports{
 		packages: make(map[string]string),
 		aliases:  make(map[string]string),
 	}
+}
+
+func GetImports() Imports {
+	return currentScope.imports
 }
 
 func (i *imports) IsEmpty() bool {
@@ -148,4 +154,19 @@ func (i *imports) Reserve(s string) {
 	default:
 		i.aliases[s] = ""
 	}
+}
+
+func (i *imports) append(lines []string) []string {
+	if !i.IsEmpty() {
+		lines = append(lines, "import (")
+		for path, alias := range i.Imports() {
+			line := `"` + path + `"`
+			if alias != "" {
+				line = alias + " " + line
+			}
+			lines = append(lines, "\t"+line)
+		}
+		lines = append(lines, ")", "")
+	}
+	return lines
 }

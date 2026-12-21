@@ -6,11 +6,13 @@ import (
 )
 
 type typeScope struct {
-	typeName string // type name of this scope
-	ident    string // Unique Ident
-	format   string // ident format
-	seq      int    // The number of id's generated so far
-	writer   Writer // Writer for this type
+	typeName  string    // type name of this scope
+	ident     string    // Unique Ident
+	format    string    // ident format
+	seq       int       // The number of id's generated so far
+	writer    Writer    // Writer for this type
+	reference Reference // Reference for this type
+	imports   Imports   // Imports for this type
 }
 
 var (

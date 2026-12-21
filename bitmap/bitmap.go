@@ -9,29 +9,28 @@ import (
 	"strings"
 )
 
-func generate(pkg *util.Package, typeName string, constants []util.Constant) error {
+func generate(typeName string) error {
 	typeDef := fmt.Sprintf("(a %s) ", typeName)
 	bArgs := []string{"b " + typeName}
 
-	reference := util.NewReference(typeName, pkg, constants)
+	reference := util.GetReference()
 	reference.ValidateConstants()
 
-	w := util.GetWriter(pkg)
-	imports := w.Imports()
+	imports := util.GetImports()
 
-	allBitsDef, validBitMaskDef := compileBits(constants)
-	allBits := w.Var(func(n util.Name, w util.Writer) {
+	allBitsDef, validBitMaskDef := compileBits(reference.AllConstants())
+	allBits := reference.Var(func(n util.Name, w util.Writer) {
 		w.
 			Comment("The bits which have a public constant defined").
 			Appendf("%s = [...]%s{%s}", n, typeName, allBitsDef)
 	})
-	validBitMask := w.Const(func(n util.Name, w util.Writer) {
+	validBitMask := reference.Const(func(n util.Name, w util.Writer) {
 		w.
 			Comment("Bit mask of all bits which have a public constant defined").
 			Appendf("%s = %s(%d)", n, typeName, validBitMaskDef)
 	})
 
-	w.
+	util.GetWriter().
 		Comment("Is returns true if this %s has the required bits set.", typeName).
 		Func(
 			typeDef+"Is", bArgs, "bool",

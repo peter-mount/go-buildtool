@@ -60,7 +60,7 @@ func LoadPackages(_ *cobra.Command, patterns []string) error {
 }
 
 // TypeHandler is called by the Task returned by ForEachType to scan a package for any types
-type TypeHandler func(*Package, string, []Constant) error
+type TypeHandler func(string) error
 
 // ForEachType will call a handler once per package, looking for the types specified by --type=
 // It will fail if a type is not found in any package.
@@ -77,7 +77,10 @@ func ForEachType(handler TypeHandler) Task {
 				if constants := pkg.Constants(typeName); len(constants) > 0 {
 					// Handle the found type and remove from the list
 					err := ForType(typeName, func() error {
-						return handler(pkg, typeName, constants)
+						newImports()
+						newReference(typeName, pkg, constants)
+						newWriter(pkg)
+						return handler(typeName)
 					})
 					if err != nil {
 						return err
