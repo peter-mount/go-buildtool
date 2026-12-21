@@ -32,7 +32,7 @@ where you want to filter what constants are presented
 			Then(util.WriteFiles),
 	}
 
-	(util.TypeFlag | util.ShowPrivateFlag).SetFlags(cmd)
+	(util.TypeFlag | util.BitMapFlag | util.SeparatorFlag | util.ShowPrivateFlag).SetFlags(cmd)
 
 	return cmd
 }

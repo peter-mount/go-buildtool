@@ -10,44 +10,38 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 	w := util.GetWriter(pkg)
 	imports := w.Imports()
 
-	var visibleConstants []util.Constant
-	for _, c := range constants {
-		if c.IsVisible() {
-			visibleConstants = append(visibleConstants, c)
-		}
-	}
+	reference := util.NewReference(typeName, pkg, constants)
 
-	// Map used for value to name
-	encodeMap := w.Var(func(n util.Name, w util.Writer) {
-		w.KeyValueSet(
-			fmt.Sprintf("%s = map[%s]string", n, typeName),
-			"%d", "%q",
-			func(kv util.KeyValues) {
-				for _, c := range visibleConstants {
-					kv.Add(c.Value(), c.Name())
-				}
-			})
-	})
-
-	w.Func("String", nil, "string", func(w util.Writer) {
-		if util.BitMap {
-			w.
-				Append("var s []string").
-				Block("for f := range a.AllSet()", "{", "}", func(w util.Writer) {
-					w.If("v, e := "+encodeMap.String()+"[f]; e", func(w util.Writer) {
-						w.Appendf("s = append(s, v)")
-					}, nil)
-				}).
-				Appendf("return %s.Join(s,\"|\")", imports.Get("strings"))
-		} else {
-			w.If("f, e := "+encodeMap.String()+"[a]; e", func(w util.Writer) {
-				w.Appendf("return f")
-			}, nil)
-		}
-		w.
-			RemoveLastBlank().
-			Append("return \"\"")
-	})
+	w.Func(
+		fmt.Sprintf("(a %s) String", typeName),
+		nil,
+		"string",
+		util.BlockWriterOf().
+			ThenIfElse(util.BitMap,
+				func(w util.Writer) {
+					w.
+						Append("var s []string").
+						For("f := range a.AllSet()",
+							reference.Encode("v", "e", "f", func(w util.Writer) {
+								w.Appendf("s = append(s, v)")
+							}, nil),
+						).
+						RemoveLastBlank().
+						If("len(s)>0",
+							func(w util.Writer) {
+								w.Appendf("return %s.Join(s,%q)", imports.Get("strings"), util.Separator)
+							},
+							func(w util.Writer) {
+								w.Appendf("return %s.Sprintf(\"%s(%%d)\",a)", imports.Get("fmt"), typeName)
+							})
+				},
+				reference.Encode("v", "e", "a", func(w util.Writer) {
+					w.Appendf("return v")
+				}, func(w util.Writer) {
+					w.Appendf("return %s.Sprintf(\"%s(%%d)\",a)", imports.Get("fmt"), typeName)
+				}),
+			),
+	)
 
 	return nil
 }
