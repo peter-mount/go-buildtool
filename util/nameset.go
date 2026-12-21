@@ -17,6 +17,7 @@ type Name interface {
 	IsReferenced() bool
 }
 
+// NameFactory defines a factory of a Name's value.
 type NameFactory func() string
 
 func (factory NameFactory) Create() Name {
@@ -41,6 +42,28 @@ func (v *name) String() string {
 
 func (v *name) IsReferenced() bool {
 	return v.name != ""
+}
+
+// StringName returns a Name using a fixed string rather than a factory.
+// The Name returned is still Lazy in that the name only gets initialized upon first use.
+// This will panic if "" is passed to it.
+func StringName(name string) Name {
+	if name == "" {
+		panic("StringName cannot be \"\"")
+	}
+	return NewName(func() string {
+		return name
+	})
+}
+
+// FixedName returns a Name which has a fixed value.
+// Unlike NewName() or StringName(), the Name returned is not lazy, so the value generated using the Name is always generated.
+// This will panic if "" is passed to it.
+func FixedName(s string) Name {
+	if s == "" {
+		panic("FixedName cannot be \"\"")
+	}
+	return &name{name: s}
 }
 
 type NameSet interface {

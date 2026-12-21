@@ -14,12 +14,12 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 	}
 
 	reference := util.NewReference(typeName, pkg, constants)
+	reference.ValidateConstants()
 
 	w := util.GetWriter(pkg)
 	imports := w.Imports()
 
 	w.
-		Use(reference.ValidateConstants()).
 		Comment("%s will return the %s for the provided string.", lookupFuncName, typeName).
 		Comment("The keys this supports are those of the constant definitions.").
 		Comment("If they key does not map to a constant value, then this returns %s", reference.DefaultValue()).

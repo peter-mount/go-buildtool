@@ -14,6 +14,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 	bArgs := []string{"b " + typeName}
 
 	reference := util.NewReference(typeName, pkg, constants)
+	reference.ValidateConstants()
 
 	w := util.GetWriter(pkg)
 	imports := w.Imports()
@@ -31,7 +32,6 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 	})
 
 	w.
-		Use(reference.ValidateConstants()).
 		Comment("Is returns true if this %s has the required bits set.", typeName).
 		Func(
 			typeDef+"Is", bArgs, "bool",

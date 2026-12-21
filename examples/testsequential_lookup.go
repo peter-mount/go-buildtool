@@ -2,6 +2,17 @@
 
 package examples
 
+// LookupTestSequential will return the TestSequential for the provided string.
+// The keys this supports are those of the constant definitions.
+// If they key does not map to a constant value, then this returns invalidTokenKind
+func LookupTestSequential(key string) TestSequential {
+	if v, e := _oha678m98xuqwqcjcv3j23xkd_1[key]; e {
+		return v
+	} else {
+		return invalidTokenKind
+	}
+}
+
 func _() {
 	// Verify the contant values have not changed.
 	// If the compiler issues an "invalid array index" then you need to rerun the "go-buildtool lookup" command to regenerate this code.
@@ -16,17 +27,6 @@ func _() {
 	_ = x[Brace-7]
 	_ = x[Brack-8]
 	_ = x[endTokenMarker-9]
-}
-
-// LookupTestSequential will return the TestSequential for the provided string.
-// The keys this supports are those of the constant definitions.
-// If they key does not map to a constant value, then this returns invalidTokenKind
-func LookupTestSequential(key string) TestSequential {
-	if v, e := _oha678m98xuqwqcjcv3j23xkd_1[key]; e {
-		return v
-	} else {
-		return invalidTokenKind
-	}
 }
 
 var (

@@ -6,17 +6,6 @@ import (
 	"iter"
 )
 
-func _() {
-	// Verify the contant values have not changed.
-	// If the compiler issues an "invalid array index" then you need to rerun the "go-buildtool bitmap" command to regenerate this code.
-	var x [1]struct{}
-	_ = x[DisableTexSafe-1]
-	_ = x[IncludeTimestamp-2]
-	_ = x[DoNotCreateLineNumberMacros-4]
-	_ = x[InlineLineNumbers-8]
-	_ = x[enableLineNumbers-16]
-}
-
 // Is returns true if this TestBitMap has the required bits set.
 func (a TestBitMap) Is(b TestBitMap) bool {
 	return (a & b) == b
@@ -57,6 +46,17 @@ func (a TestBitMap) AllSet() iter.Seq[TestBitMap] {
 			}
 		}
 	}
+}
+
+func _() {
+	// Verify the contant values have not changed.
+	// If the compiler issues an "invalid array index" then you need to rerun the "go-buildtool bitmap" command to regenerate this code.
+	var x [1]struct{}
+	_ = x[DisableTexSafe-1]
+	_ = x[IncludeTimestamp-2]
+	_ = x[DoNotCreateLineNumberMacros-4]
+	_ = x[InlineLineNumbers-8]
+	_ = x[enableLineNumbers-16]
 }
 
 const (

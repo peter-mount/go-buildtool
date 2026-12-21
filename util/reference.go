@@ -40,7 +40,7 @@ type Reference interface {
 	//   - A new value is not detected
 	//   - func _() {} is not callable by anything, but it is still compiled, which is how this trick works
 	//   - Concept taken from the stringer generator
-	ValidateConstants() BlockWriter
+	ValidateConstants()
 }
 
 type reference struct {
@@ -181,20 +181,21 @@ func (r *reference) Encode(value, exists, key string, true, false BlockWriter) B
 //   - A new value is not detected
 //   - func _() {} is not callable by anything, but it is still compiled, which is how this trick works
 //   - Concept taken from the stringer generator
-func (r *reference) ValidateConstants() BlockWriter {
-	return func(w Writer) {
-		w.Func("_", nil, "", func(w Writer) {
-			w.
-				Comment("Verify the contant values have not changed.").
-				Comment("If the compiler issues an \"invalid array index\" then you need to rerun the %q command to regenerate this code.", ToolName()).
-				Append("var x [1]struct{}")
-			for _, c := range r.constants {
-				// Exclude any of our generated constants
-				if !c.IsGenerated() {
-					// This works by the Constant by name minus the actual value, if not 0 then it will fail to compile
-					w.Appendf("_ = x[%s-%s]", c.OriginalName(), c.String())
+func (r *reference) ValidateConstants() {
+	r.writer().
+		addFunc(FixedName("_"), func(n Name, w Writer) {
+			w.Func(n.String(), nil, "", func(w Writer) {
+				w.
+					Comment("Verify the contant values have not changed.").
+					Comment("If the compiler issues an \"invalid array index\" then you need to rerun the %q command to regenerate this code.", ToolName()).
+					Append("var x [1]struct{}")
+				for _, c := range r.constants {
+					// Exclude any of our generated constants
+					if !c.IsGenerated() {
+						// This works by the Constant by name minus the actual value, if not 0 then it will fail to compile
+						w.Appendf("_ = x[%s-%s]", c.OriginalName(), c.String())
+					}
 				}
-			}
+			})
 		})
-	}
 }

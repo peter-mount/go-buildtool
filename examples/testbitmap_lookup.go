@@ -6,17 +6,6 @@ import (
 	"strings"
 )
 
-func _() {
-	// Verify the contant values have not changed.
-	// If the compiler issues an "invalid array index" then you need to rerun the "go-buildtool lookup" command to regenerate this code.
-	var x [1]struct{}
-	_ = x[DisableTexSafe-1]
-	_ = x[IncludeTimestamp-2]
-	_ = x[DoNotCreateLineNumberMacros-4]
-	_ = x[InlineLineNumbers-8]
-	_ = x[enableLineNumbers-16]
-}
-
 // LookupTestBitMap will return the TestBitMap for the provided string.
 // The keys this supports are those of the constant definitions.
 // If they key does not map to a constant value, then this returns 0
@@ -28,6 +17,17 @@ func LookupTestBitMap(key string) TestBitMap {
 		}
 	}
 	return r
+}
+
+func _() {
+	// Verify the contant values have not changed.
+	// If the compiler issues an "invalid array index" then you need to rerun the "go-buildtool lookup" command to regenerate this code.
+	var x [1]struct{}
+	_ = x[DisableTexSafe-1]
+	_ = x[IncludeTimestamp-2]
+	_ = x[DoNotCreateLineNumberMacros-4]
+	_ = x[InlineLineNumbers-8]
+	_ = x[enableLineNumbers-16]
 }
 
 var (

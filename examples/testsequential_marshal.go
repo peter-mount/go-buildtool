@@ -9,22 +9,6 @@ import (
 	yaml "gopkg.in/yaml.v3"
 )
 
-func _() {
-	// Verify the contant values have not changed.
-	// If the compiler issues an "invalid array index" then you need to rerun the "go-buildtool marshal" command to regenerate this code.
-	var x [1]struct{}
-	_ = x[invalidTokenKind-0]
-	_ = x[Unknown-1]
-	_ = x[Whitespace-2]
-	_ = x[GoType-3]
-	_ = x[String-4]
-	_ = x[Macro-5]
-	_ = x[Paren-6]
-	_ = x[Brace-7]
-	_ = x[Brack-8]
-	_ = x[endTokenMarker-9]
-}
-
 func (a *TestSequential) MarshalJSON() ([]byte, error) {
 	if v, e := _oha678m98xuq0xh1jb4szivjd_1[*a]; e {
 		return json.Marshal(v)
@@ -107,6 +91,22 @@ func (a *TestSequential) UnmarshalYAML(n *yaml.Node) error {
 		return a._oha678m98xuq0xh1jb4szivjd_3(n.Value)
 	}
 	return nil
+}
+
+func _() {
+	// Verify the contant values have not changed.
+	// If the compiler issues an "invalid array index" then you need to rerun the "go-buildtool marshal" command to regenerate this code.
+	var x [1]struct{}
+	_ = x[invalidTokenKind-0]
+	_ = x[Unknown-1]
+	_ = x[Whitespace-2]
+	_ = x[GoType-3]
+	_ = x[String-4]
+	_ = x[Macro-5]
+	_ = x[Paren-6]
+	_ = x[Brace-7]
+	_ = x[Brack-8]
+	_ = x[endTokenMarker-9]
 }
 
 func (a *TestSequential) _oha678m98xuq0xh1jb4szivjd_3(b string) error {

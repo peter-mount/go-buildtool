@@ -30,6 +30,7 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 	imports := w.Imports()
 
 	reference := util.NewReference(typeName, pkg, constants)
+	reference.ValidateConstants()
 
 	// variable when in bitmap mode for the "|" when
 	//separator := util.NewVariable()
@@ -104,7 +105,6 @@ func generate(pkg *util.Package, typeName string, constants []util.Constant) err
 	useXml := util.Xml || util.XmlElement || util.XmlAttr
 
 	w.
-		Use(reference.ValidateConstants()).
 		//
 		// Marshal methods
 		//

@@ -6,28 +6,6 @@ import (
 	"iter"
 )
 
-func _() {
-	// Verify the contant values have not changed.
-	// If the compiler issues an "invalid array index" then you need to rerun the "go-buildtool bitmap" command to regenerate this code.
-	var x [1]struct{}
-	_ = x[TypeFlag-1]
-	_ = x[LookupFlag-2]
-	_ = x[TrimPrefixFlag-4]
-	_ = x[TagsFlag-8]
-	_ = x[IncludeTestsFlag-16]
-	_ = x[ShowPrivateFlag-32]
-	_ = x[TextFlag-64]
-	_ = x[JsonFlag-128]
-	_ = x[XmlFlag-256]
-	_ = x[XmlElementFlag-512]
-	_ = x[XmlAttrFlag-1024]
-	_ = x[YamlFlag-2048]
-	_ = x[MarshalFlag-4096]
-	_ = x[UnmarshalFlag-8192]
-	_ = x[BitMapFlag-16384]
-	_ = x[SeparatorFlag-32768]
-}
-
 // Is returns true if this Flag has the required bits set.
 func (a Flag) Is(b Flag) bool {
 	return (a & b) == b
@@ -68,6 +46,28 @@ func (a Flag) AllSet() iter.Seq[Flag] {
 			}
 		}
 	}
+}
+
+func _() {
+	// Verify the contant values have not changed.
+	// If the compiler issues an "invalid array index" then you need to rerun the "go-buildtool bitmap" command to regenerate this code.
+	var x [1]struct{}
+	_ = x[TypeFlag-1]
+	_ = x[LookupFlag-2]
+	_ = x[TrimPrefixFlag-4]
+	_ = x[TagsFlag-8]
+	_ = x[IncludeTestsFlag-16]
+	_ = x[ShowPrivateFlag-32]
+	_ = x[TextFlag-64]
+	_ = x[JsonFlag-128]
+	_ = x[XmlFlag-256]
+	_ = x[XmlElementFlag-512]
+	_ = x[XmlAttrFlag-1024]
+	_ = x[YamlFlag-2048]
+	_ = x[MarshalFlag-4096]
+	_ = x[UnmarshalFlag-8192]
+	_ = x[BitMapFlag-16384]
+	_ = x[SeparatorFlag-32768]
 }
 
 const (

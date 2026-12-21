@@ -10,17 +10,6 @@ import (
 	"strings"
 )
 
-func _() {
-	// Verify the contant values have not changed.
-	// If the compiler issues an "invalid array index" then you need to rerun the "go-buildtool marshal" command to regenerate this code.
-	var x [1]struct{}
-	_ = x[DisableTexSafe-1]
-	_ = x[IncludeTimestamp-2]
-	_ = x[DoNotCreateLineNumberMacros-4]
-	_ = x[InlineLineNumbers-8]
-	_ = x[enableLineNumbers-16]
-}
-
 func (a *TestBitMap) MarshalJSON() ([]byte, error) {
 	var s []string
 	for f := range a.AllSet() {
@@ -147,6 +136,17 @@ func (a *TestBitMap) UnmarshalXMLAttr(attr xml.Attr) error {
 func (a *TestBitMap) UnmarshalYAML(n *yaml.Node) error {
 	*a = TestBitMap(0)
 	return a._cypmrni4scegc0xh1jb4szivjd_4(n)
+}
+
+func _() {
+	// Verify the contant values have not changed.
+	// If the compiler issues an "invalid array index" then you need to rerun the "go-buildtool marshal" command to regenerate this code.
+	var x [1]struct{}
+	_ = x[DisableTexSafe-1]
+	_ = x[IncludeTimestamp-2]
+	_ = x[DoNotCreateLineNumberMacros-4]
+	_ = x[InlineLineNumbers-8]
+	_ = x[enableLineNumbers-16]
 }
 
 func (a *TestBitMap) _cypmrni4scegc0xh1jb4szivjd_3(b string) error {
