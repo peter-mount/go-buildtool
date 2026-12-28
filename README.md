@@ -3,6 +3,10 @@
 go-buildtool provides a set of tools useful during the development of applications using go,
 usually via the `go generate` command. 
 
+## Installation
+To install, simply run:
+
+    go install github.com/peter-mount/go-buildtool@latest 
 
 ## Code generation tools
 The code generation tools are designed to run with `go generate`. For example, by annotating a type
